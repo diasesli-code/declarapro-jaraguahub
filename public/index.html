@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeclaraPro — Gerador de Procurações e Declarações Oficiais A4 | Jaraguá Hub</title>
+  <meta name="description" content="Gere procurações particulares, declarações de residência, hipossuficiência, renda autônoma e autorizações em PDF A4 pronto para imprimir ou assinar na tela." />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8825698523285344" crossorigin="anonymous"></script>
+  <script src="https://sdk.mercadopago.com/js/v2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --primary: #0f2942;
+      --accent: #1d4ed8;
+      --success: #059669;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #1e293b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary); color: #fff; padding: 14px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header .brand { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; }
+    header .brand span { color: #38bdf8; }
+    header a { color: #cbd5e1; text-decoration: none; font-size: 0.9rem; }
+    .container {
+      max-width: 1420px; margin: 20px auto; padding: 0 16px;
+      display: grid; grid-template-columns: 495px 1fr; gap: 24px; align-items: start;
+    }
+    @media (max-width: 1024px) { .container { grid-template-columns: 1fr; } }
+    .panel {
+      background: #fff; border-radius: 10px; padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;
+    }
+    .section-title {
+      font-size: 0.92rem; font-weight: 700; color: var(--primary);
+      border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; margin: 18px 0 12px;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .section-title:first-child { margin-top: 0; }
+    label { display: block; font-size: 0.81rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 6px;
+      font-size: 0.89rem; margin-bottom: 10px; background: #fff; transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    input.invalid { border-color: var(--danger); background: #fef2f2; }
+    input.valid { border-color: var(--success); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .status-mini { font-size: 0.74rem; font-weight: 600; margin-top: -7px; margin-bottom: 8px; display: block; }
+    .status-ok { color: var(--success); }
+    .status-err { color: var(--danger); }
+
+    canvas.sig-canvas {
+      width: 100%; height: 90px; background: #fff; border: 1px dashed #94a3b8;
+      border-radius: 6px; cursor: crosshair; touch-action: none; display: block;
+    }
+    .btn-primary {
+      width: 100%; background: var(--success); color: #fff; border: none; padding: 14px;
+      font-size: 1rem; font-weight: 700; border-radius: 8px; cursor: pointer;
+      margin-top: 12px; transition: 0.2s;
+    }
+    .btn-primary:hover { background: #047857; }
+
+    /* Preview A4 Limpo */
+    .preview-wrapper {
+      background: #475569; padding: 24px; border-radius: 10px;
+      display: flex; flex-direction: column; align-items: center; overflow-x: auto;
+    }
+    .preview-toolbar {
+      width: 100%; max-width: 210mm; display: flex; justify-content: space-between;
+      align-items: center; color: #fff; margin-bottom: 12px; font-size: 0.88rem;
+    }
+    #documento-a4 {
+      width: 210mm; min-height: 297mm; background: #fff; padding: 22mm 22mm;
+      color: #111827; font-family: 'Times New Roman', Georgia, serif;
+      font-size: 12pt; line-height: 1.65; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      position: relative; user-select: none; display: flex; flex-direction: column;
+      justify-content: space-between;
+    }
+    .watermark {
+      position: fixed; top: 50%; left: 55%; transform: translate(-50%, -50%) rotate(-32deg);
+      font-size: 3rem; color: rgba(15, 41, 66, 0.08); font-weight: 900;
+      font-family: 'Segoe UI', sans-serif; pointer-events: none; z-index: 10; white-space: nowrap;
+    }
+    .doc-titulo {
+      text-align: center; font-size: 14.5pt; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.6px; border-bottom: 1.5px solid #111827; padding-bottom: 10px;
+      margin-bottom: 24px;
+    }
+    .doc-subtitulo {
+      text-align: center; font-size: 10pt; font-weight: 400; color: #374151;
+      margin-top: 4px; text-transform: none; letter-spacing: 0;
+    }
+    .doc-corpo p { margin-bottom: 16px; text-align: justify; text-indent: 28px; }
+    .doc-corpo p.sem-recuo { text-indent: 0; }
+    .box-qualificacao {
+      border: 1px solid #cbd5e1; padding: 12px 14px; border-radius: 4px;
+      margin-bottom: 18px; font-size: 11pt; line-height: 1.55;
+    }
+    .assinatura-area { margin-top: 38px; text-align: center; }
+    .ass-img-box { height: 55px; display: flex; align-items: flex-end; justify-content: center; }
+    .ass-img-box img { max-height: 52px; max-width: 210px; }
+    .ass-linha {
+      border-top: 1px solid #111827; width: 320px; margin: 0 auto;
+      padding-top: 6px; font-size: 10.5pt;
+    }
+    .testemunhas-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 36px;
+      font-size: 9.5pt;
+    }
+    .test-linha { border-top: 1px solid #4b5563; padding-top: 4px; }
+    .rodape-hash {
+      margin-top: 24px; padding-top: 8px; border-top: 1px dashed #94a3b8;
+      font-family: 'Segoe UI', sans-serif; font-size: 7.5pt; color: #475569;
+      display: flex; justify-content: space-between;
+    }
+
+    .modal-bg {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.75);
+      z-index: 1000; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      background: #fff; border-radius: 12px; max-width: 500px; width: 100%;
+      padding: 24px; max-height: 90vh; overflow-y: auto;
+    }
+    .pix-box { text-align: center; margin-top: 14px; }
+    .pix-box img { width: 200px; height: 200px; border: 1px solid #cbd5e1; border-radius: 8px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">Jaraguá<span>Hub</span> • DeclaraPro</div>
+  <a href="https://jaraguahub.com.br">← Voltar ao Portal</a>
+</header>
+
+<div class="container">
+  <div class="panel">
+    <div class="section-title">1. Modelo de Documento Oficial</div>
+    <label>Selecione o Tipo de Procuração ou Declaração</label>
+    <select id="tipoDoc" onchange="alternarCampos(); renderizar();">
+      <option value="procuracao_geral">Procuração Particular (Plenos Poderes / Geral)</option>
+      <option value="procuracao_especifica">Procuração Específica (DETRAN, INSS, Banco, Imóvel)</option>
+      <option value="declaracao_residencia">Declaração de Residência / Comprovante de Endereço</option>
+      <option value="declaracao_hipossuficiencia">Declaração de Hipossuficiência Econômica (Gratuidade)</option>
+      <option value="declaracao_autonomo">Declaração de Renda / Trabalho Autônomo</option>
+      <option value="autorizacao_menor">Autorização de Viagem Nacional para Menor (ECA)</option>
+      <option value="declaracao_livre">Declaração Oficial Personalizada (Texto Livre)</option>
+    </select>
+
+    <div class="section-title" id="tituloSecao1">2. Dados do Outorgante / Declarante</div>
+    <div class="row">
+      <div>
+        <label>CPF ou CNPJ (Validação Auto)</label>
+        <input type="text" id="p1Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p1Doc', 'statusP1Doc', true)" />
+        <small id="statusP1Doc" class="status-mini"></small>
+      </div>
+      <div>
+        <label>RG e Órgão Emissor</label>
+        <input type="text" id="p1Rg" placeholder="00.000.000-0 SSP/SP" oninput="renderizar()" />
+      </div>
+    </div>
+    <label>Nome Completo / Razão Social</label>
+    <input type="text" id="p1Nome" lang="pt-BR" spellcheck="true" placeholder="Nome completo sem abreviações" oninput="renderizar()" />
+
+    <div class="row-3">
+      <div>
+        <label>Nacionalidade</label>
+        <input type="text" id="p1Nac" lang="pt-BR" spellcheck="true" placeholder="brasileiro(a)" oninput="renderizar()" />
+      </div>
+      <div>
+        <label>Estado Civil</label>
+        <input type="text" id="p1Civil" lang="pt-BR" spellcheck="true" placeholder="solteiro(a)" oninput="renderizar()" />
+      </div>
+      <div>
+        <label>Profissão</label>
+        <input type="text" id="p1Prof" lang="pt-BR" spellcheck="true" placeholder="autônomo(a)" oninput="renderizar()" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>CEP (Busca Auto)</label>
+        <input type="text" id="p1Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p1Cep', 'p1End')" />
+      </div>
+      <div>
+        <label>Cidade / Estado da Assinatura</label>
+        <input type="text" id="cidadeAss" lang="pt-BR" spellcheck="true" placeholder="São Paulo - SP" oninput="renderizar()" />
+      </div>
+    </div>
+    <label>Endereço Completo (Rua, Número, Bairro, Cidade/UF)</label>
+    <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Rua Exemplo, 123 - Bairro, São Paulo - SP" oninput="renderizar()" />
+
+    <!-- Bloco Parte 2 (Outorgado / Terceiro / Acompanhante) -->
+    <div id="blocoParte2">
+      <div class="section-title" id="tituloSecao2">3. Dados do Outorgado (Procurador)</div>
+      <div class="row">
+        <div>
+          <label>CPF ou CNPJ (Validação Auto)</label>
+          <input type="text" id="p2Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p2Doc', 'statusP2Doc', false)" />
+          <small id="statusP2Doc" class="status-mini"></small>
+        </div>
+        <div>
+          <label>RG e Órgão Emissor</label>
+          <input type="text" id="p2Rg" placeholder="00.000.000-0 SSP/SP" oninput="renderizar()" />
+        </div>
+      </div>
+      <label>Nome Completo do Procurador / Representante</label>
+      <input type="text" id="p2Nome" lang="pt-BR" spellcheck="true" placeholder="Nome completo de quem receberá os poderes" oninput="renderizar()" />
+      <div class="row-3">
+        <div>
+          <label>Nacionalidade</label>
+          <input type="text" id="p2Nac" lang="pt-BR" spellcheck="true" placeholder="brasileiro(a)" oninput="renderizar()" />
+        </div>
+        <div>
+          <label>Estado Civil</label>
+          <input type="text" id="p2Civil" lang="pt-BR" spellcheck="true" placeholder="casado(a)" oninput="renderizar()" />
+        </div>
+        <div>
+          <label>Profissão</label>
+          <input type="text" id="p2Prof" lang="pt-BR" spellcheck="true" placeholder="comerciante" oninput="renderizar()" />
+        </div>
+      </div>
+      <label>Endereço Completo</label>
+      <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Endereço completo do procurador..." oninput="renderizar()" />
+    </div>
+
+    <div class="section-title" id="tituloSecao3">4. Finalidade, Poderes e Detalhes</div>
+    <div id="campoExtra1Wrap" style="display:none;">
+      <label id="labelExtra1">Informação Complementar</label>
+      <input type="text" id="campoExtra1" lang="pt-BR" spellcheck="true" oninput="renderizar()" />
+    </div>
+    <div id="campoExtra2Wrap" style="display:none;">
+      <label id="labelExtra2">Detalhe Adicional</label>
+      <input type="text" id="campoExtra2" lang="pt-BR" spellcheck="true" oninput="renderizar()" />
+    </div>
+
+    <label id="labelTextoCorpo">Descrição dos Poderes / Finalidade / Texto</label>
+    <textarea id="textoDetalhes" lang="pt-BR" spellcheck="true" rows="4" placeholder="Descreva os poderes específicos, finalidade ou detalhes necessários..." oninput="renderizar()"></textarea>
+
+    <div class="row">
+      <div>
+        <label>Prazo de Validade (Opcional)</label>
+        <input type="text" id="validadeDoc" lang="pt-BR" spellcheck="true" placeholder="Ex: Indeterminado / 90 dias" oninput="renderizar()" />
+      </div>
+      <div>
+        <label>Incluir Linhas de Testemunhas?</label>
+        <select id="incluirTestemunhas" onchange="renderizar()">
+          <option value="nao">Não (Apenas Assinatura Principal)</option>
+          <option value="sim">Sim (2 Testemunhas com CPF)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="section-title">5. Assinatura Digital na Tela (Opcional)</div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+      <span style="font-size:0.78rem; color:#475569;">Assine com o dedo ou mouse para sair no PDF:</span>
+      <button type="button" onclick="limparAssinatura()" style="background:#e2e8f0; border:none; padding:3px 8px; border-radius:4px; font-size:0.74rem; cursor:pointer;">Limpar</button>
+    </div>
+    <canvas id="canvasAss" class="sig-canvas"></canvas>
+
+    <button class="btn-primary" onclick="abrirCheckout()">
+      Gerar PDF Oficial Limpo (R$ 5,90)
+    </button>
+  </div>
+
+  <div class="preview-wrapper">
+    <div class="preview-toolbar">
+      <span>Pré-visualização Oficial A4 (Pronto para Impressão)</span>
+      <span>Formato Jurídico Padrão</span>
+    </div>
+    <div id="documento-a4">
+      <div class="watermark" id="marcaDagua">PRÉ-VISUALIZAÇÃO • JARAGUÁ HUB</div>
+      <div id="conteudoDoc"></div>
+      <div class="rodape-hash" id="rodapeDoc"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Checkout -->
+<div class="modal-bg" id="modalCheckout">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="color:var(--primary);">Baixar PDF Oficial</h3>
+      <button onclick="fecharCheckout()" style="border:none; background:none; font-size:1.3rem; cursor:pointer;">✕</button>
+    </div>
+    <p style="font-size:0.88rem; color:#475569; margin-bottom:12px;">
+      Após confirmar o pagamento de <strong>R$ 5,90</strong>, o download do seu PDF em alta definição sem marca d'água iniciará automaticamente.
+    </p>
+    <label>Seu E-mail para Comprovante</label>
+    <input type="email" id="payerEmail" placeholder="seuemail@exemplo.com" />
+    <div id="paymentBrick_container"></div>
+    <div id="pixResultado" class="pix-box" style="display:none;">
+      <p style="font-weight:700; color:var(--primary); margin-bottom:8px;">Escaneie o QR Code Pix:</p>
+      <img id="pixImg" src="" alt="QR Code Pix" />
+      <textarea id="pixCopiaCola" rows="3" readonly style="margin-top:8px; font-size:0.78rem;"></textarea>
+      <button class="btn-primary" style="margin-top:6px; padding:10px;" onclick="copiarPix()">Copiar Código Pix</button>
+      <p style="font-size:0.82rem; color:#059669; margin-top:8px;">Aguardando confirmação automática...</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  let assinaturaBase64 = '';
+  let mpPublicKey = '';
+  let intervalStatus = null;
+  const codigoHash = 'JH-DC-' + Math.floor(1000 + Math.random() * 9000);
+
+  function alternarCampos() {
+    const tipo = document.getElementById('tipoDoc').value;
+    const blocoP2 = document.getElementById('blocoParte2');
+    const ex1 = document.getElementById('campoExtra1Wrap');
+    const ex2 = document.getElementById('campoExtra2Wrap');
+    const lblEx1 = document.getElementById('labelExtra1');
+    const lblEx2 = document.getElementById('labelExtra2');
+    const inpEx1 = document.getElementById('campoExtra1');
+    const inpEx2 = document.getElementById('campoExtra2');
+    const lblCorpo = document.getElementById('labelTextoCorpo');
+
+    ex1.style.display = 'none';
+    ex2.style.display = 'none';
+    blocoP2.style.display = 'none';
+
+    if (tipo === 'procuracao_geral' || tipo === 'procuracao_especifica') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Outorgante (Quem dá os poderes)';
+      document.getElementById('tituloSecao2').innerText = '3. Dados do Outorgado (Quem recebe os poderes)';
+      blocoP2.style.display = 'block';
+      lblCorpo.innerText = tipo === 'procuracao_geral'
+        ? 'Poderes Adicionais ou Ressalvas (Opcional)'
+        : 'Poderes Específicos (Ex: Transferir veículo placa ABC-1234, movimentar conta...)';
+    } else if (tipo === 'declaracao_residencia') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Declarante';
+      ex1.style.display = 'block';
+      lblEx1.innerText = 'Nome do Titular da Conta / Proprietário do Imóvel (Se residir em imóvel de terceiros - Opcional)';
+      inpEx1.placeholder = 'Deixe em branco se declarar residência própria';
+      lblCorpo.innerText = 'Finalidade da Declaração (Opcional)';
+    } else if (tipo === 'declaracao_hipossuficiencia') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Declarante';
+      lblCorpo.innerText = 'Finalidade (Ex: Isenção de custas processuais, inscrição em concurso, matrícula...)';
+    } else if (tipo === 'declaracao_autonomo') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Trabalhador Autônomo';
+      ex1.style.display = 'block';
+      ex2.style.display = 'block';
+      lblEx1.innerText = 'Atividade Exercida';
+      inpEx1.placeholder = 'Ex: Prestação de serviços de manutenção elétrica e residencial';
+      lblEx2.innerText = 'Renda Média Mensal (R$)';
+      inpEx2.placeholder = 'Ex: R$ 3.800,00 (três mil e oitocentos reais)';
+      lblCorpo.innerText = 'Finalidade / Destinatário (Opcional)';
+    } else if (tipo === 'autorizacao_menor') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Pai, Mãe ou Responsável Legal';
+      document.getElementById('tituloSecao2').innerText = '3. Dados do Acompanhante Maior de Idade';
+      blocoP2.style.display = 'block';
+      ex1.style.display = 'block';
+      ex2.style.display = 'block';
+      lblEx1.innerText = 'Nome Completo do Menor, Data de Nascimento e RG/Certidão';
+      inpEx1.placeholder = 'Ex: Lucas Silva, nascido em 10/05/2014, RG 00.000.000-0';
+      lblEx2.innerText = 'Destino da Viagem (Cidade / Estado)';
+      inpEx2.placeholder = 'Ex: Rio de Janeiro - RJ';
+      lblCorpo.innerText = 'Observações da Viagem (Opcional)';
+    } else if (tipo === 'declaracao_livre') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Declarante';
+      ex1.style.display = 'block';
+      lblEx1.innerText = 'Título do Documento';
+      inpEx1.placeholder = 'Ex: DECLARAÇÃO DE COMPARECIMENTO';
+      lblCorpo.innerText = 'Texto Completo da Declaração';
+    }
+  }
+
+  function checarCpf(cpf) {
+    cpf = cpf.replace(/\D/g, '');
+    if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+    let soma = 0;
+    for (let i = 0; i < 9; i++) soma += parseInt(cpf.charAt(i)) * (10 - i);
+    let resto = 11 - (soma % 11);
+    if (resto === 10 || resto === 11) resto = 0;
+    if (resto !== parseInt(cpf.charAt(9))) return false;
+    soma = 0;
+    for (let i = 0; i < 10; i++) soma += parseInt(cpf.charAt(i)) * (11 - i);
+    resto = 11 - (soma % 11);
+    if (resto === 10 || resto === 11) resto = 0;
+    return resto === parseInt(cpf.charAt(10));
+  }
+
+  function checarCnpj(cnpj) {
+    cnpj = cnpj.replace(/\D/g, '');
+    if (cnpj.length !== 14 || /^(\d)\1+$/.test(cnpj)) return false;
+    let tamanho = cnpj.length - 2;
+    let numeros = cnpj.substring(0, tamanho);
+    let digitos = cnpj.substring(tamanho);
+    let soma = 0;
+    let pos = tamanho - 7;
+    for (let i = tamanho; i >= 1; i--) {
+      soma += numeros.charAt(tamanho - i) * pos--;
+      if (pos < 2) pos = 9;
+    }
+    let resultado = soma % 11 < 2 ? 0 : 11 - (soma % 11);
+    if (resultado !== parseInt(digitos.charAt(0))) return false;
+    tamanho = tamanho + 1;
+    numeros = cnpj.substring(0, tamanho);
+    soma = 0;
+    pos = tamanho - 7;
+    for (let i = tamanho; i >= 1; i--) {
+      soma += numeros.charAt(tamanho - i) * pos--;
+      if (pos < 2) pos = 9;
+    }
+    resultado = soma % 11 < 2 ? 0 : 11 - (soma % 11);
+    return resultado === parseInt(digitos.charAt(1));
+  }
+
+  async function validarDoc(inputId, statusId, buscarEmpresa) {
+    const el = document.getElementById(inputId);
+    const st = document.getElementById(statusId);
+    const d = el.value.replace(/\D/g, '');
+    el.classList.remove('valid', 'invalid');
+    st.className = 'status-mini';
+    st.innerText = '';
+
+    if (d.length === 11) {
+      if (checarCpf(d)) {
+        el.classList.add('valid');
+        st.classList.add('status-ok');
+        st.innerText = '✓ CPF válido';
+      } else {
+        el.classList.add('invalid');
+        st.classList.add('status-err');
+        st.innerText = '✕ CPF inválido';
+      }
+    } else if (d.length === 14) {
+      if (checarCnpj(d)) {
+        el.classList.add('valid');
+        st.classList.add('status-ok');
+        st.innerText = '✓ CNPJ válido' + (buscarEmpresa ? ' • Buscando dados...' : '');
+        if (buscarEmpresa) {
+          try {
+            const resp = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`);
+            if (resp.ok) {
+              const j = await resp.json();
+              document.getElementById('p1Nome').value = j.razao_social || j.nome_fantasia || '';
+              document.getElementById('p1End').value = `${j.logradouro || ''}, ${j.numero || 'S/N'} - ${j.bairro || ''}, ${j.municipio || ''} - ${j.uf || ''}`;
+              document.getElementById('cidadeAss').value = `${j.municipio || ''} - ${j.uf || ''}`;
+              st.innerText = '✓ Empresa preenchida automaticamente';
+            }
+          } catch (e) {}
+        }
+      } else {
+        el.classList.add('invalid');
+        st.classList.add('status-err');
+        st.innerText = '✕ CNPJ inválido';
+      }
+    }
+    renderizar();
+  }
+
+  async function buscarCep(cepId, endId) {
+    const campo = document.getElementById(cepId);
+    let d = campo.value.replace(/\D/g, '').slice(0, 8);
+    campo.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+    if (d.length < 8) return;
+    try {
+      const resp = await fetch(`https://viacep.com.br/ws/${d}/json/`);
+      const data = await resp.json();
+      if (!data.erro) {
+        document.getElementById(endId).value = `${data.logradouro}, nº __ - ${data.bairro}, ${data.localidade} - ${data.uf}, CEP ${campo.value}`;
+        if (!document.getElementById('cidadeAss').value) {
+          document.getElementById('cidadeAss').value = `${data.localidade} - ${data.uf}`;
+        }
+        renderizar();
+      }
+    } catch (e) {}
+  }
+
+  function montarQualificacao(prefixo, padraoNome) {
+    const nome = document.getElementById(prefixo + 'Nome').value.trim() || padraoNome;
+    const nac = document.getElementById(prefixo + 'Nac').value.trim() || 'brasileiro(a)';
+    const civil = document.getElementById(prefixo + 'Civil').value.trim() || 'estado civil não informado';
+    const prof = document.getElementById(prefixo + 'Prof').value.trim() || 'profissão não informada';
+    const rg = document.getElementById(prefixo + 'Rg').value.trim();
+    const doc = document.getElementById(prefixo + 'Doc').value.trim();
+    const end = document.getElementById(prefixo + 'End').value.trim() || '[Endereço completo]';
+
+    const digits = doc.replace(/\D/g, '');
+    if (digits.length === 14) {
+      return `<strong>${nome}</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <strong>${doc}</strong>, com sede em ${end}`;
+    }
+    return `<strong>${nome}</strong>, ${nac}, ${civil}, ${prof}${rg ? `, portador(a) do RG nº <strong>${rg}</strong>` : ''}${doc ? `, inscrito(a) no CPF sob o nº <strong>${doc}</strong>` : ''}, residente e domiciliado(a) em ${end}`;
+  }
+
+  function renderizar() {
+    const tipo = document.getElementById('tipoDoc').value;
+    const p1Nome = document.getElementById('p1Nome').value.trim() || '[Nome do Declarante / Outorgante]';
+    const p1Doc = document.getElementById('p1Doc').value.trim();
+    const p1End = document.getElementById('p1End').value.trim() || '[Endereço Completo]';
+    const qualP1 = montarQualificacao('p1', '[Nome do Outorgante / Declarante]');
+    const qualP2 = montarQualificacao('p2', '[Nome do Outorgado / Procurador]');
+    const ex1 = document.getElementById('campoExtra1').value.trim();
+    const ex2 = document.getElementById('campoExtra2').value.trim();
+    const detalhes = document.getElementById('textoDetalhes').value.trim();
+    const validade = document.getElementById('validadeDoc').value.trim();
+    const cidadeAss = document.getElementById('cidadeAss').value.trim() || 'Local';
+    const testemunhas = document.getElementById('incluirTestemunhas').value === 'sim';
+
+    const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+    let titulo = '';
+    let subtitulo = '';
+    let corpoHtml = '';
+
+    if (tipo === 'procuracao_geral') {
+      titulo = 'PROCURAÇÃO PARTICULAR';
+      subtitulo = 'Instrumento Particular de Mandato com Amplos Poderes';
+      corpoHtml = `
+        <div class="box-qualificacao">
+          <strong>OUTORGANTE:</strong> ${qualP1}.<br/><br/>
+          <strong>OUTORGADO(A):</strong> ${qualP2}.
+        </div>
+        <p>Pelo presente instrumento particular de mandato, o(a) <strong>OUTORGANTE</strong> acima qualificado(a) nomeia e constitui seu(sua) bastante procurador(a) o(a) <strong>OUTORGADO(A)</strong>, conferindo-lhe amplos, gerais e ilimitados poderes para representá-lo(a) perante quaisquer repartições públicas federais, estaduais e municipais, autarquias, instituições financeiras, bancos, cartórios, empresas privadas e pessoas físicas.</p>
+        <p>Poderá o(a) Outorgado(a) requerer, assinar contratos, recibos, requerimentos, termos e declarações, prestar esclarecimentos, juntar e retirar documentos, receber e dar quitação, concordar ou discordar de cláusulas, praticando, enfim, todos os atos necessários ao fiel cumprimento deste mandato${detalhes ? `, especialmente: <strong>${detalhes}</strong>` : ''}.</p>
+        ${validade ? `<p><strong>Prazo de Validade:</strong> O presente instrumento vigorará pelo prazo de ${validade}.</p>` : ''}
+      `;
+    } else if (tipo === 'procuracao_especifica') {
+      titulo = 'PROCURAÇÃO PARTICULAR ESPECÍFICA';
+      subtitulo = 'Instrumento Particular de Mandato para Fins Específicos';
+      corpoHtml = `
+        <div class="box-qualificacao">
+          <strong>OUTORGANTE:</strong> ${qualP1}.<br/><br/>
+          <strong>OUTORGADO(A):</strong> ${qualP2}.
+        </div>
+        <p>Pelo presente instrumento particular de mandato, o(a) <strong>OUTORGANTE</strong> nomeia e constitui seu(sua) bastante procurador(a) o(a) <strong>OUTORGADO(A)</strong>, com poderes específicos e exclusivos para o fim de: <strong>${detalhes || '[Descrever a finalidade específica, ex: representar junto ao DETRAN/SP, banco ou órgão público]'}</strong>.</p>
+        <p>Para o fiel cumprimento do objeto específico acima descrito, poderá o(a) Outorgado(a) assinar formulários, requerimentos e termos de responsabilidade, apresentar e retirar documentos, pagar taxas e praticar todos os atos indispensáveis à conclusão da finalidade ora outorgada.</p>
+        ${validade ? `<p><strong>Prazo de Validade:</strong> ${validade}.</p>` : ''}
+      `;
+    } else if (tipo === 'declaracao_residencia') {
+      titulo = 'DECLARAÇÃO DE RESIDÊNCIA';
+      subtitulo = 'Nos termos da Lei Federal nº 7.115, de 29 de agosto de 1983';
+      corpoHtml = `
+        <p>Eu, ${qualP1}, <strong>DECLARO</strong>, para os devidos fins de comprovação de endereço e sob as penas da lei (art. 299 do Código Penal Brasileiro), que resido e mantenho domicílio no endereço situado à <strong>${p1End}</strong>.</p>
+        ${ex1 ? `<p>Declaro ainda que o imóvel acima referido encontra-se em nome de <strong>${ex1}</strong>, não possuindo o(a) declarante conta de consumo (água, energia ou telefone) emitida diretamente em seu próprio nome.</p>` : ''}
+        ${detalhes ? `<p><strong>Finalidade:</strong> ${detalhes}.</p>` : ''}
+        <p>Por ser a expressão da verdade, firmo a presente declaração para que produza seus efeitos legais, assumindo integral responsabilidade civil e criminal pelas informações prestadas.</p>
+      `;
+    } else if (tipo === 'declaracao_hipossuficiencia') {
+      titulo = 'DECLARAÇÃO DE HIPOSSUFICIÊNCIA ECONÔMICA';
+      subtitulo = 'Nos termos da Lei nº 1.060/50 e do Art. 98 do Código de Processo Civil';
+      corpoHtml = `
+        <p>Eu, ${qualP1}, <strong>DECLARO</strong>, para todos os fins de direito e sob as penas da lei, que não possuo condições financeiras de arcar com o pagamento de custas, taxas, emolumentos ou despesas processuais sem prejuízo do meu próprio sustento e de minha família.</p>
+        ${detalhes ? `<p><strong>Finalidade Específica:</strong> ${detalhes}.</p>` : ''}
+        <p>Estando plenamente ciente das sanções civis e penais previstas em lei no caso de falsidade ideológica (art. 299 do Código Penal), assino a presente declaração como expressão da verdade.</p>
+      `;
+    } else if (tipo === 'declaracao_autonomo') {
+      titulo = 'DECLARAÇÃO DE RENDIMENTOS E ATIVIDADE AUTÔNOMA';
+      subtitulo = 'Comprovação de Trabalho Informal / Profissional Liberal';
+      corpoHtml = `
+        <p>Eu, ${qualP1}, <strong>DECLARO</strong>, para os devidos fins de comprovação de renda e sob as penas da lei, que exerço atividade profissional como trabalhador(a) autônomo(a) na função de <strong>${ex1 || '[Informar atividade exercida]'}</strong>, auferindo rendimentos médios mensais aproximados de <strong>${ex2 || '[Informar valor mensal]'}</strong>.</p>
+        <p>Declaro ainda que não possuo vínculo empregatício formal (CLT) nem contracheque emitido por empregador, sendo os rendimentos acima decorrentes exclusivamente da minha atividade autônoma.</p>
+        ${detalhes ? `<p><strong>Finalidade:</strong> ${detalhes}.</p>` : ''}
+        <p>Por ser verdade, firmo a presente declaração sob responsabilidade civil e criminal.</p>
+      `;
+    } else if (tipo === 'autorizacao_menor') {
+      titulo = 'AUTORIZAÇÃO DE VIAGEM NACIONAL PARA MENOR';
+      subtitulo = 'Nos termos do Art. 83 da Lei nº 8.069/1990 (Estatuto da Criança e do Adolescente)';
+      corpoHtml = `
+        <p>Eu, ${qualP1}, na qualidade de responsável legal, <strong>AUTORIZO</strong> o(a) menor <strong>${ex1 || '[Nome Completo do Menor, Data de Nascimento e Documento]'}</strong> a viajar em território nacional com destino a <strong>${ex2 || '[Cidade / Estado de destino]'}</strong>, devidamente acompanhado(a) de ${qualP2}.</p>
+        ${detalhes ? `<p><strong>Observações Adicionais:</strong> ${detalhes}.</p>` : ''}
+        <p>A presente autorização é válida ${validade ? `pelo prazo de <strong>${validade}</strong>` : 'para a viagem acima especificada'}, devendo ser apresentada acompanhada dos documentos originais de identificação do menor e do(a) acompanhante.</p>
+      `;
+    } else if (tipo === 'declaracao_livre') {
+      titulo = ex1 || 'DECLARAÇÃO OFICIAL';
+      corpoHtml = `
+        <p>Eu, ${qualP1}, <strong>DECLARO</strong>, para os devidos fins e sob as penas da lei, que:</p>
+        <p>${detalhes || '[Digite o texto completo da sua declaração no campo ao lado...]'}</p>
+        <p>Por ser a expressão da verdade, firmo a presente declaração para que surta seus jurídicos e legais efeitos.</p>
+      `;
+    }
+
+    const htmlTestemunhas = testemunhas ? `
+      <div class="testemunhas-grid">
+        <div>
+          <div class="test-linha">
+            <strong>Testemunha 1</strong><br/>
+            Nome: _________________________________<br/>
+            CPF: __________________________________
+          </div>
+        </div>
+        <div>
+          <div class="test-linha">
+            <strong>Testemunha 2</strong><br/>
+            Nome: _________________________________<br/>
+            CPF: __________________________________
+          </div>
+        </div>
+      </div>
+    ` : '';
+
+    document.getElementById('conteudoDoc').innerHTML = `
+      <div>
+        <div class="doc-titulo">
+          ${titulo}
+          ${subtitulo ? `<div class="doc-subtitulo">${subtitulo}</div>` : ''}
+        </div>
+        <div class="doc-corpo">${corpoHtml}</div>
+      </div>
+
+      <div>
+        <p style="text-align:right; margin-top:20px;">${cidadeAss}, ${hoje}.</p>
+
+        <div class="assinatura-area">
+          <div class="ass-img-box">
+            ${assinaturaBase64 ? `<img src="${assinaturaBase64}" alt="Assinatura" />` : ''}
+          </div>
+          <div class="ass-linha">
+            <strong>${p1Nome}</strong><br/>
+            ${p1Doc ? `CPF/CNPJ: ${p1Doc}` : 'Assinatura do Declarante / Outorgante'}
+          </div>
+        </div>
+        ${htmlTestemunhas}
+      </div>
+    `;
+
+    document.getElementById('rodapeDoc').innerHTML = `
+      <span>Documento gerado via Jaraguá Hub • Código: <strong>${codigoHash}</strong></span>
+      <span>${new Date().toLocaleString('pt-BR')}</span>
+    `;
+  }
+
+  function initCanvas() {
+    const canvas = document.getElementById('canvasAss');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width || 440;
+    canvas.height = rect.height || 90;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+
+    const getPos = (e) => {
+      const r = canvas.getBoundingClientRect();
+      const t = e.touches ? e.touches[0] : e;
+      return { x: t.clientX - r.left, y: t.clientY - r.top };
+    };
+
+    const start = (e) => { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+    const move = (e) => { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+    const end = () => { if (!drawing) return; drawing = false; assinaturaBase64 = canvas.toDataURL('image/png'); renderizar(); };
+
+    canvas.addEventListener('mousedown', start);
+    canvas.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    canvas.addEventListener('touchstart', start, { passive: false });
+    canvas.addEventListener('touchmove', move, { passive: false });
+    canvas.addEventListener('touchend', end);
+  }
+
+  function limparAssinatura() {
+    const canvas = document.getElementById('canvasAss');
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    assinaturaBase64 = '';
+    renderizar();
+  }
+
+  async function carregarConfig() {
+    try {
+      const res = await fetch('/api/config');
+      const data = await res.json();
+      mpPublicKey = data.publicKey;
+    } catch (e) {}
+  }
+
+  async function abrirCheckout() {
+    document.getElementById('modalCheckout').style.display = 'flex';
+    if (!mpPublicKey) await carregarConfig();
+    if (!mpPublicKey) {
+      alert('Configure MP_PUBLIC_KEY e MP_ACCESS_TOKEN nas variáveis de ambiente do Easypanel.');
+      return;
+    }
+    const mp = new MercadoPago(mpPublicKey, { locale: 'pt-BR' });
+    const bricksBuilder = mp.bricks();
+    document.getElementById('paymentBrick_container').innerHTML = '';
+
+    await bricksBuilder.create('payment', 'paymentBrick_container', {
+      initialization: { amount: 5.90 },
+      customization: { paymentMethods: { bankTransfer: 'all', creditCard: 'all' } },
+      callbacks: {
+        onReady: () => {},
+        onSubmit: async ({ formData }) => {
+          const email = document.getElementById('payerEmail').value || 'cliente@jaraguahub.com.br';
+          const res = await fetch('/api/criar-pagamento', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ formData, email })
+          });
+          const data = await res.json();
+          if (data.status === 'approved') {
+            fecharCheckout();
+            gerarPdfLimpo();
+          } else if (data.qr_code_base64) {
+            document.getElementById('paymentBrick_container').style.display = 'none';
+            document.getElementById('pixResultado').style.display = 'block';
+            document.getElementById('pixImg').src = `data:image/png;base64,${data.qr_code_base64}`;
+            document.getElementById('pixCopiaCola').value = data.qr_code;
+            iniciarMonitoramentoPix(data.id);
+          }
+        },
+        onError: (e) => console.error(e)
+      }
+    });
+  }
+
+  function iniciarMonitoramentoPix(paymentId) {
+    if (intervalStatus) clearInterval(intervalStatus);
+    intervalStatus = setInterval(async () => {
+      const res = await fetch(`/api/status-pagamento/${paymentId}`);
+      const data = await res.json();
+      if (data.status === 'approved') {
+        clearInterval(intervalStatus);
+        fecharCheckout();
+        gerarPdfLimpo();
+      }
+    }, 3500);
+  }
+
+  function copiarPix() {
+    const campo = document.getElementById('pixCopiaCola');
+    campo.select();
+    document.execCommand('copy');
+    alert('Código Pix copiado!');
+  }
+
+  function fecharCheckout() {
+    document.getElementById('modalCheckout').style.display = 'none';
+    if (intervalStatus) clearInterval(intervalStatus);
+  }
+
+  async function gerarPdfLimpo() {
+    const marca = document.getElementById('marcaDagua');
+    marca.style.display = 'none';
+    const el = document.getElementById('documento-a4');
+    await html2pdf().set({
+      margin: [10, 10, 10, 10],
+      filename: `Documento_Oficial_${codigoHash}_JaraguaHub.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+    }).from(el).save();
+    marca.style.display = 'block';
+  }
+
+  alternarCampos();
+  initCanvas();
+  renderizar();
+  carregarConfig();
+</script>
+</body>
+</html>

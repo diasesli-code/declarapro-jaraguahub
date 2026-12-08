@@ -1,0 +1,13 @@
+{
+  "name": "declarapro-jaraguahub",
+  "version": "1.0.0",
+  "description": "Gerador de Procurações e Declarações Oficiais A4 - Jaraguá Hub",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mercadopago": "^2.0.15"
+  }
+}

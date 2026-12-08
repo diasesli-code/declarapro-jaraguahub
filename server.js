@@ -20,7 +20,7 @@ app.post('/api/criar-pagamento', async (req, res) => {
     const payment = new Payment(client);
 
     const body = {
-      transaction_amount: 5.90,
+      transaction_amount: 2.90,
       description: 'DeclaraPro - Procuração / Declaração Oficial A4 (Jaraguá Hub)',
       payment_method_id: formData.payment_method_id,
       payer: {

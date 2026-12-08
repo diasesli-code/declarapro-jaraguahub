@@ -267,7 +267,7 @@
     <canvas id="canvasAss" class="sig-canvas"></canvas>
 
     <button class="btn-primary" onclick="abrirCheckout()">
-      Gerar PDF Oficial Limpo (R$ 5,90)
+      Gerar PDF Oficial Limpo (R$ 2,90)
     </button>
   </div>
 
@@ -684,7 +684,7 @@
     document.getElementById('paymentBrick_container').innerHTML = '';
 
     await bricksBuilder.create('payment', 'paymentBrick_container', {
-      initialization: { amount: 5.90 },
+      initialization: { amount: 2.90 },
       customization: { paymentMethods: { bankTransfer: 'all', creditCard: 'all' } },
       callbacks: {
         onReady: () => {},

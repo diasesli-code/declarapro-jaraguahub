@@ -38,8 +38,8 @@
       box-shadow: 0 2px 10px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;
     }
     .banner-remoto {
-      display: none; background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a;
-      padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.84rem; line-height: 1.45;
+      display: none; background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
+      padding: 13px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.84rem; line-height: 1.45;
     }
     .section-title {
       font-size: 0.92rem; font-weight: 700; color: var(--primary);
@@ -62,14 +62,43 @@
     .status-ok { color: var(--success); }
     .status-err { color: var(--danger); }
 
+    .sig-pad-card {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 8px; margin-bottom: 10px;
+    }
+    .sig-pad-card.travado {
+      background: #f0fdf4; border-color: #86efac;
+    }
+    .sig-pad-header {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.78rem; font-weight: 700; color: #334155; margin-bottom: 5px;
+    }
+    .badge-assinado {
+      background: #059669; color: #fff; font-size: 0.68rem; padding: 2px 6px;
+      border-radius: 4px; font-weight: 700;
+    }
+    .btn-clear-sig {
+      background: #e2e8f0; color: #334155; border: none; border-radius: 4px;
+      padding: 3px 8px; font-size: 0.72rem; cursor: pointer; font-weight: 600;
+    }
+    .btn-clear-sig:hover { background: #cbd5e1; }
     canvas.sig-canvas {
       width: 100%; height: 90px; background: #fff; border: 1px dashed #94a3b8;
       border-radius: 6px; cursor: crosshair; touch-action: none; display: block;
     }
+    canvas.sig-canvas.canvas-travado {
+      pointer-events: none; background: #f8fafc; border-style: solid; border-color: #bbf7d0;
+    }
+    .testemunha-inputs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px;
+    }
+    .testemunha-inputs input {
+      margin-bottom: 0; padding: 6px 8px; font-size: 0.78rem;
+    }
     .btn-link-remoto {
       width: 100%; background: #0f2942; color: #fff; border: none;
       padding: 11px; font-size: 0.88rem; font-weight: 700; border-radius: 8px;
-      cursor: pointer; margin-top: 10px; margin-bottom: 6px; transition: 0.2s;
+      cursor: pointer; margin-top: 6px; margin-bottom: 6px; transition: 0.2s;
     }
     .btn-link-remoto:hover { background: #1e3a8a; }
     .btn-primary {
@@ -133,10 +162,13 @@
       padding-top: 6px; font-size: 10.5pt;
     }
     .testemunhas-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 36px;
-      font-size: 9.5pt;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 30px;
+      font-size: 9.5pt; text-align: center;
     }
-    .test-linha { border-top: 1px solid #4b5563; padding-top: 4px; }
+    .test-box { display: flex; flex-direction: column; align-items: center; }
+    .test-img-box { height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 2px; }
+    .test-img-box img { max-height: 40px; max-width: 160px; }
+    .test-linha { width: 100%; border-top: 1px solid #4b5563; padding-top: 4px; text-align: left; }
     .rodape-hash {
       margin-top: 24px; padding-top: 8px; border-top: 1px dashed #94a3b8;
       font-family: 'Segoe UI', sans-serif; font-size: 7.5pt; color: #475569;
@@ -165,149 +197,185 @@
 <div class="container">
   <div class="panel">
     <div id="bannerAssinaturaRemota" class="banner-remoto">
-      ✍️ <strong>Modo Assinatura Remota:</strong> Este documento já foi preenchido. Confira o texto ao lado, desenhe sua assinatura na <strong>Seção 5</strong> e clique no botão verde para baixar o PDF oficial assinado!
+      🔒 <strong>Modo Somente Assinatura:</strong> O texto e os dados deste documento foram <strong>travados pelo emitente</strong> para segurança jurídica. Confira o documento ao lado, assine no seu quadro abaixo e baixe o PDF oficial.
     </div>
 
-    <div class="section-title">1. Modelo de Documento Oficial</div>
-    <label>Selecione o Tipo de Procuração ou Declaração</label>
-    <select id="tipoDoc" onchange="alternarCampos(); renderizar();">
-      <option value="procuracao_geral">Procuração Particular (Plenos Poderes / Geral)</option>
-      <option value="procuracao_especifica">Procuração Específica (DETRAN, INSS, Banco, Imóvel)</option>
-      <option value="declaracao_residencia">Declaração de Residência / Comprovante de Endereço</option>
-      <option value="declaracao_hipossuficiencia">Declaração de Hipossuficiência Econômica (Gratuidade)</option>
-      <option value="declaracao_autonomo">Declaração de Renda / Trabalho Autônomo</option>
-      <option value="autorizacao_menor">Autorização de Viagem Nacional para Menor (ECA)</option>
-      <option value="declaracao_livre">Declaração Oficial Personalizada (Texto Livre)</option>
-    </select>
+    <!-- BLOCO DE EDIÇÃO DO DOCUMENTO (OCULTADO E BLOQUEADO NO LINK REMOTO) -->
+    <div id="blocoEdicaoFormulario">
+      <div class="section-title">1. Modelo de Documento Oficial</div>
+      <label>Selecione o Tipo de Procuração ou Declaração</label>
+      <select id="tipoDoc" onchange="alternarCampos(); renderizar();">
+        <option value="procuracao_geral">Procuração Particular (Plenos Poderes / Geral)</option>
+        <option value="procuracao_especifica">Procuração Específica (DETRAN, INSS, Banco, Imóvel)</option>
+        <option value="declaracao_residencia">Declaração de Residência / Comprovante de Endereço</option>
+        <option value="declaracao_hipossuficiencia">Declaração de Hipossuficiência Econômica (Gratuidade)</option>
+        <option value="declaracao_autonomo">Declaração de Renda / Trabalho Autônomo</option>
+        <option value="autorizacao_menor">Autorização de Viagem Nacional para Menor (ECA)</option>
+        <option value="declaracao_livre">Declaração Oficial Personalizada (Texto Livre)</option>
+      </select>
 
-    <div class="section-title" id="tituloSecao1">2. Dados do Outorgante / Declarante</div>
-    <div class="row">
-      <div>
-        <label>CPF ou CNPJ (Busca Auto)</label>
-        <input type="text" id="p1Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p1')" />
-        <small id="statusP1Doc" class="status-mini"></small>
-      </div>
-      <div>
-        <label>RG e Órgão Emissor</label>
-        <input type="text" id="p1Rg" placeholder="00.000.000-0 SSP/SP" oninput="renderizar()" />
-      </div>
-    </div>
-    <label>Nome Completo / Razão Social</label>
-    <input type="text" id="p1Nome" lang="pt-BR" spellcheck="true" placeholder="Nome completo sem abreviações" oninput="renderizar()" />
-
-    <div class="row-3">
-      <div>
-        <label>Nacionalidade</label>
-        <input type="text" id="p1Nac" lang="pt-BR" spellcheck="true" placeholder="brasileiro(a)" oninput="renderizar()" />
-      </div>
-      <div>
-        <label>Estado Civil</label>
-        <input type="text" id="p1Civil" lang="pt-BR" spellcheck="true" placeholder="solteiro(a)" oninput="renderizar()" />
-      </div>
-      <div>
-        <label>Profissão</label>
-        <input type="text" id="p1Prof" lang="pt-BR" spellcheck="true" placeholder="autônomo(a)" oninput="renderizar()" />
-      </div>
-    </div>
-
-    <div class="row-cep">
-      <div>
-        <label>CEP (Busca Auto)</label>
-        <input type="text" id="p1Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p1')" />
-        <small id="statusCepP1" class="status-mini"></small>
-      </div>
-      <div>
-        <label>Número e Complemento</label>
-        <input type="text" id="p1Num" lang="pt-BR" placeholder="Ex: 123, Apto 4" oninput="montarEndereco('p1')" />
-      </div>
-    </div>
-    <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
-    <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima para preencher automaticamente..." oninput="renderizar()" />
-
-    <label>Cidade / Estado da Assinatura</label>
-    <input type="text" id="cidadeAss" lang="pt-BR" spellcheck="true" placeholder="São Paulo - SP" oninput="renderizar()" />
-
-    <!-- Bloco Parte 2 (Outorgado / Terceiro / Acompanhante) -->
-    <div id="blocoParte2">
-      <div class="section-title" id="tituloSecao2">3. Dados do Outorgado (Procurador)</div>
+      <div class="section-title" id="tituloSecao1">2. Dados do Outorgante / Declarante</div>
       <div class="row">
         <div>
           <label>CPF ou CNPJ (Busca Auto)</label>
-          <input type="text" id="p2Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p2')" />
-          <small id="statusP2Doc" class="status-mini"></small>
+          <input type="text" id="p1Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p1')" />
+          <small id="statusP1Doc" class="status-mini"></small>
         </div>
         <div>
           <label>RG e Órgão Emissor</label>
-          <input type="text" id="p2Rg" placeholder="00.000.000-0 SSP/SP" oninput="renderizar()" />
+          <input type="text" id="p1Rg" placeholder="00.000.000-0 SSP/SP" oninput="renderizar()" />
         </div>
       </div>
-      <label>Nome Completo do Procurador / Representante</label>
-      <input type="text" id="p2Nome" lang="pt-BR" spellcheck="true" placeholder="Nome completo de quem receberá os poderes" oninput="renderizar()" />
+      <label>Nome Completo / Razão Social</label>
+      <input type="text" id="p1Nome" lang="pt-BR" spellcheck="true" placeholder="Nome completo sem abreviações" oninput="renderizar()" />
+
       <div class="row-3">
         <div>
           <label>Nacionalidade</label>
-          <input type="text" id="p2Nac" lang="pt-BR" spellcheck="true" placeholder="brasileiro(a)" oninput="renderizar()" />
+          <input type="text" id="p1Nac" lang="pt-BR" spellcheck="true" placeholder="brasileiro(a)" oninput="renderizar()" />
         </div>
         <div>
           <label>Estado Civil</label>
-          <input type="text" id="p2Civil" lang="pt-BR" spellcheck="true" placeholder="casado(a)" oninput="renderizar()" />
+          <input type="text" id="p1Civil" lang="pt-BR" spellcheck="true" placeholder="solteiro(a)" oninput="renderizar()" />
         </div>
         <div>
           <label>Profissão</label>
-          <input type="text" id="p2Prof" lang="pt-BR" spellcheck="true" placeholder="comerciante" oninput="renderizar()" />
+          <input type="text" id="p1Prof" lang="pt-BR" spellcheck="true" placeholder="autônomo(a)" oninput="renderizar()" />
         </div>
       </div>
+
       <div class="row-cep">
         <div>
           <label>CEP (Busca Auto)</label>
-          <input type="text" id="p2Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p2')" />
-          <small id="statusCepP2" class="status-mini"></small>
+          <input type="text" id="p1Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p1')" />
+          <small id="statusCepP1" class="status-mini"></small>
         </div>
         <div>
           <label>Número e Complemento</label>
-          <input type="text" id="p2Num" lang="pt-BR" placeholder="Ex: 456, Sala 2" oninput="montarEndereco('p2')" />
+          <input type="text" id="p1Num" lang="pt-BR" placeholder="Ex: 123, Apto 4" oninput="montarEndereco('p1')" />
         </div>
       </div>
       <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
-      <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima ou informe o endereço completo..." oninput="renderizar()" />
-    </div>
+      <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima para preencher automaticamente..." oninput="renderizar()" />
 
-    <div class="section-title" id="tituloSecao3">4. Finalidade, Poderes e Detalhes</div>
-    <div id="campoExtra1Wrap" style="display:none;">
-      <label id="labelExtra1">Informação Complementar</label>
-      <input type="text" id="campoExtra1" lang="pt-BR" spellcheck="true" oninput="renderizar()" />
-    </div>
-    <div id="campoExtra2Wrap" style="display:none;">
-      <label id="labelExtra2">Detalhe Adicional</label>
-      <input type="text" id="campoExtra2" lang="pt-BR" spellcheck="true" oninput="renderizar()" />
-    </div>
+      <label>Cidade / Estado da Assinatura</label>
+      <input type="text" id="cidadeAss" lang="pt-BR" spellcheck="true" placeholder="São Paulo - SP" oninput="renderizar()" />
 
-    <label id="labelTextoCorpo">Descrição dos Poderes / Finalidade / Texto</label>
-    <textarea id="textoDetalhes" lang="pt-BR" spellcheck="true" rows="4" placeholder="Descreva os poderes específicos, finalidade ou detalhes necessários..." oninput="renderizar()"></textarea>
-
-    <div class="row">
-      <div>
-        <label>Prazo de Validade (Opcional)</label>
-        <input type="text" id="validadeDoc" lang="pt-BR" spellcheck="true" placeholder="Ex: Indeterminado / 90 dias" oninput="renderizar()" />
+      <!-- Bloco Parte 2 (Outorgado / Terceiro / Acompanhante) -->
+      <div id="blocoParte2">
+        <div class="section-title" id="tituloSecao2">3. Dados do Outorgado (Procurador)</div>
+        <div class="row">
+          <div>
+            <label>CPF ou CNPJ (Busca Auto)</label>
+            <input type="text" id="p2Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p2')" />
+            <small id="statusP2Doc" class="status-mini"></small>
+          </div>
+          <div>
+            <label>RG e Órgão Emissor</label>
+            <input type="text" id="p2Rg" placeholder="00.000.000-0 SSP/SP" oninput="renderizar()" />
+          </div>
+        </div>
+        <label>Nome Completo do Procurador / Representante</label>
+        <input type="text" id="p2Nome" lang="pt-BR" spellcheck="true" placeholder="Nome completo de quem receberá os poderes" oninput="renderizar()" />
+        <div class="row-3">
+          <div>
+            <label>Nacionalidade</label>
+            <input type="text" id="p2Nac" lang="pt-BR" spellcheck="true" placeholder="brasileiro(a)" oninput="renderizar()" />
+          </div>
+          <div>
+            <label>Estado Civil</label>
+            <input type="text" id="p2Civil" lang="pt-BR" spellcheck="true" placeholder="casado(a)" oninput="renderizar()" />
+          </div>
+          <div>
+            <label>Profissão</label>
+            <input type="text" id="p2Prof" lang="pt-BR" spellcheck="true" placeholder="comerciante" oninput="renderizar()" />
+          </div>
+        </div>
+        <div class="row-cep">
+          <div>
+            <label>CEP (Busca Auto)</label>
+            <input type="text" id="p2Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p2')" />
+            <small id="statusCepP2" class="status-mini"></small>
+          </div>
+          <div>
+            <label>Número e Complemento</label>
+            <input type="text" id="p2Num" lang="pt-BR" placeholder="Ex: 456, Sala 2" oninput="montarEndereco('p2')" />
+          </div>
+        </div>
+        <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
+        <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima ou informe o endereço completo..." oninput="renderizar()" />
       </div>
-      <div>
-        <label>Incluir Linhas de Testemunhas?</label>
-        <select id="incluirTestemunhas" onchange="renderizar()">
-          <option value="nao">Não (Apenas Assinatura Principal)</option>
-          <option value="sim">Sim (2 Testemunhas com CPF)</option>
-        </select>
+
+      <div class="section-title" id="tituloSecao3">4. Finalidade, Poderes e Detalhes</div>
+      <div id="campoExtra1Wrap" style="display:none;">
+        <label id="labelExtra1">Informação Complementar</label>
+        <input type="text" id="campoExtra1" lang="pt-BR" spellcheck="true" oninput="renderizar()" />
+      </div>
+      <div id="campoExtra2Wrap" style="display:none;">
+        <label id="labelExtra2">Detalhe Adicional</label>
+        <input type="text" id="campoExtra2" lang="pt-BR" spellcheck="true" oninput="renderizar()" />
+      </div>
+
+      <label id="labelTextoCorpo">Descrição dos Poderes / Finalidade / Texto</label>
+      <textarea id="textoDetalhes" lang="pt-BR" spellcheck="true" rows="4" placeholder="Descreva os poderes específicos, finalidade ou detalhes necessários..." oninput="renderizar()"></textarea>
+
+      <div class="row">
+        <div>
+          <label>Prazo de Validade (Opcional)</label>
+          <input type="text" id="validadeDoc" lang="pt-BR" spellcheck="true" placeholder="Ex: Indeterminado / 90 dias" oninput="renderizar()" />
+        </div>
+        <div>
+          <label>Incluir Linhas de Testemunhas?</label>
+          <select id="incluirTestemunhas" onchange="alternarQuadrosTestemunhas(); renderizar();">
+            <option value="nao">Não (Apenas Assinatura Principal)</option>
+            <option value="sim">Sim (2 Testemunhas com CPF)</option>
+          </select>
+        </div>
       </div>
     </div>
 
-    <div class="section-title">5. Assinatura Digital e Envio Remoto</div>
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-      <span style="font-size:0.78rem; color:#475569;">Assine na tela (ou deixe em branco para <strong>GOV.BR</strong> / <strong>e-CPF</strong>):</span>
-      <button type="button" onclick="limparAssinatura()" style="background:#e2e8f0; border:none; padding:3px 8px; border-radius:4px; font-size:0.74rem; cursor:pointer;">Limpar</button>
-    </div>
-    <canvas id="canvasAss" class="sig-canvas"></canvas>
+    <!-- SEÇÃO DE ASSINATURAS (SEMPRE VISÍVEL, MAS ASSINATURAS JÁ FEITAS FICAM TRAVADAS NO LINK REMOTO) -->
+    <div class="section-title" id="tituloSecaoAssinaturas">5. Assinatura Digital e Envio Remoto</div>
+    <p style="font-size:0.78rem; color:#475569; margin-bottom:8px;">
+      Assine na tela (ou deixe em branco para assinar com <strong>GOV.BR</strong>, <strong>Certificado Digital e-CPF/e-CNPJ</strong> ou à caneta):
+    </p>
 
-    <button type="button" class="btn-link-remoto" onclick="copiarLinkAssinaturaRemota()">
-      📲 Copiar Link para o Declarante / Outorgante Assinar (WhatsApp)
+    <div class="sig-pad-card" id="cardSigP1">
+      <div class="sig-pad-header">
+        <span id="sigTitleP1">Declarante / Outorgante</span>
+        <button type="button" class="btn-clear-sig" id="btnClearP1" onclick="limparAssinatura('p1')">Limpar</button>
+      </div>
+      <canvas id="canvasAss" class="sig-canvas"></canvas>
+    </div>
+
+    <!-- QUADROS DE ASSINATURA DAS TESTEMUNHAS -->
+    <div id="quadrosTestemunhasWrap" class="row" style="display:none;">
+      <div class="sig-pad-card" id="cardSigT1">
+        <div class="sig-pad-header">
+          <span>Testemunha 1</span>
+          <button type="button" class="btn-clear-sig" id="btnClearT1" onclick="limparAssinatura('t1')">Limpar</button>
+        </div>
+        <div class="testemunha-inputs">
+          <input type="text" id="t1Nome" placeholder="Nome Testemunha 1" oninput="renderizar()" />
+          <input type="text" id="t1Cpf" placeholder="CPF Testemunha 1" maxlength="14" oninput="mascaraCpfTestemunha('t1')" />
+        </div>
+        <canvas id="canvasSigT1" class="sig-canvas"></canvas>
+      </div>
+      <div class="sig-pad-card" id="cardSigT2">
+        <div class="sig-pad-header">
+          <span>Testemunha 2</span>
+          <button type="button" class="btn-clear-sig" id="btnClearT2" onclick="limparAssinatura('t2')">Limpar</button>
+        </div>
+        <div class="testemunha-inputs">
+          <input type="text" id="t2Nome" placeholder="Nome Testemunha 2" oninput="renderizar()" />
+          <input type="text" id="t2Cpf" placeholder="CPF Testemunha 2" maxlength="14" oninput="mascaraCpfTestemunha('t2')" />
+        </div>
+        <canvas id="canvasSigT2" class="sig-canvas"></canvas>
+      </div>
+    </div>
+
+    <button type="button" class="btn-link-remoto" id="btnCopiarLinkRemoto" onclick="copiarLinkAssinaturaRemota()">
+      📲 Copiar Link Travado para Declarante / Testemunhas Assinarem
     </button>
     <small id="statusLinkRemoto" style="display:block; text-align:center; font-size:0.76rem; color:#059669; margin-bottom:4px;"></small>
 
@@ -319,7 +387,7 @@
       <summary>⚖️ Validade Jurídica & Como Assinar à Distância (Clique para ver)</summary>
       <ul>
         <li><strong>Dispensa Cartório:</strong> Declarações particulares têm plena validade legal pela Lei nº 7.115/1983 e Lei nº 13.726/2018 (proibida a exigência de reconhecimento de firma por órgãos públicos, salvo dúvida fundada).</li>
-        <li><strong>Outra pessoa à distância (sem GOV.BR):</strong> Preencha os dados, clique em <em>"Copiar Link para o Declarante Assinar"</em> e envie no WhatsApp. Ao abrir o link, a pessoa desenha a assinatura na tela e baixa o PDF.</li>
+        <li><strong>Outra pessoa à distância (sem GOV.BR):</strong> Preencha os dados, clique em <em>"Copiar Link Travado..."</em> e envie no WhatsApp. Quem receber verá o documento bloqueado para edição e poderá apenas assinar o quadro correspondente.</li>
         <li><strong>Com GOV.BR ou Certificado Digital (e-CPF / e-CNPJ A1/A3):</strong> Deixe o quadro na tela em branco, baixe o PDF limpo e assine gratuitamente em <strong>assinador.iti.br</strong> ou no <strong>Adobe Acrobat Reader</strong> (validade equivalente à firma reconhecida).</li>
       </ul>
     </details>
@@ -371,12 +439,61 @@
 </div>
 
 <script>
-  let assinaturaBase64 = '';
+  let assinaturasData = { p1: '', t1: '', t2: '' };
+  let assinaturasTravadas = { p1: false, t1: false, t2: false };
+  let modoSomenteAssinatura = false;
   let mpPublicKey = '';
   let modoGratuitoAtivo = false;
   let intervalStatus = null;
   let dadosCepCache = { p1: null, p2: null };
   let codigoHash = 'JH-DC-' + Math.floor(1000 + Math.random() * 9000);
+
+  function alternarQuadrosTestemunhas() {
+    const ativo = document.getElementById('incluirTestemunhas').value === 'sim';
+    document.getElementById('quadrosTestemunhasWrap').style.display = ativo ? 'grid' : 'none';
+  }
+
+  function mascaraCpfTestemunha(prefixo) {
+    const el = document.getElementById(prefixo + 'Cpf');
+    let v = el.value.replace(/\D/g, '').slice(0, 11);
+    v = v.replace(/(\d{3})(\d)/, '$1.$2');
+    v = v.replace(/(\d{3})(\d)/, '$1.$2');
+    v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    el.value = v;
+    renderizar();
+  }
+
+  function travarAssinaturaJaFeita(chave) {
+    const suf = chave.toUpperCase();
+    assinaturasTravadas[chave] = true;
+    const card = document.getElementById('cardSig' + suf);
+    const canvasId = chave === 'p1' ? 'canvasAss' : 'canvasSig' + suf;
+    const canvas = document.getElementById(canvasId);
+    const btnClear = document.getElementById('btnClear' + suf);
+    if (card) card.classList.add('travado');
+    if (canvas) canvas.classList.add('canvas-travado');
+    if (btnClear) {
+      btnClear.outerHTML = '<span class="badge-assinado">✓ Assinado</span>';
+    }
+    if (chave === 't1' || chave === 't2') {
+      const inpNome = document.getElementById(chave + 'Nome');
+      const inpCpf = document.getElementById(chave + 'Cpf');
+      if (inpNome && inpNome.value.trim()) inpNome.readOnly = true;
+      if (inpCpf && inpCpf.value.trim()) inpCpf.readOnly = true;
+    }
+  }
+
+  function desenharImagemNoCanvas(canvasId, dataUrl) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas || !dataUrl) return;
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    img.onload = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    };
+    img.src = dataUrl;
+  }
 
   // --- FORMATAÇÃO DE NOMES PRÓPRIOS E CORRETOR ORTOGRÁFICO AUTOMÁTICO ---
   function formatarNomeProprioBr(texto) {
@@ -440,26 +557,35 @@
   }
 
   function higienizarCamposDeclaraPro() {
-    ['p1Nome', 'p2Nome', 'cidadeAss'].forEach(id => {
+    ['t1Nome', 't2Nome'].forEach(id => {
       const el = document.getElementById(id);
-      if (el && el.value.trim()) {
+      if (el && !el.readOnly && el.value.trim()) {
         el.value = formatarNomeProprioBr(aplicarCorretorEmTexto(el.value));
       }
     });
 
-    ['p1Nac', 'p1Civil', 'p1Prof', 'p2Nac', 'p2Civil', 'p2Prof'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el && el.value.trim()) {
-        el.value = aplicarCorretorEmTexto(el.value).toLowerCase();
-      }
-    });
+    if (!modoSomenteAssinatura) {
+      ['p1Nome', 'p2Nome', 'cidadeAss'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value.trim()) {
+          el.value = formatarNomeProprioBr(aplicarCorretorEmTexto(el.value));
+        }
+      });
 
-    ['p1End', 'p2End', 'campoExtra1', 'campoExtra2', 'textoDetalhes', 'validadeDoc'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el && el.value.trim()) {
-        el.value = aplicarCorretorEmTexto(el.value);
-      }
-    });
+      ['p1Nac', 'p1Civil', 'p1Prof', 'p2Nac', 'p2Civil', 'p2Prof'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value.trim()) {
+          el.value = aplicarCorretorEmTexto(el.value).toLowerCase();
+        }
+      });
+
+      ['p1End', 'p2End', 'campoExtra1', 'campoExtra2', 'textoDetalhes', 'validadeDoc'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.value.trim()) {
+          el.value = aplicarCorretorEmTexto(el.value);
+        }
+      });
+    }
 
     renderizar();
   }
@@ -475,7 +601,7 @@
     higienizarCamposDeclaraPro();
     const statusEl = document.getElementById('statusLinkRemoto');
     statusEl.style.color = '#1d4ed8';
-    statusEl.innerText = 'Gerando link curto para WhatsApp...';
+    statusEl.innerText = 'Gerando link travado para WhatsApp...';
 
     const pacote = {
       cod: codigoHash,
@@ -504,7 +630,13 @@
       det: document.getElementById('textoDetalhes').value,
       val: document.getElementById('validadeDoc').value,
       test: document.getElementById('incluirTestemunhas').value,
-      ass: assinaturaBase64 || ''
+      t1Nome: document.getElementById('t1Nome').value,
+      t1Cpf: document.getElementById('t1Cpf').value,
+      t2Nome: document.getElementById('t2Nome').value,
+      t2Cpf: document.getElementById('t2Cpf').value,
+      ass: assinaturasData.p1 || '',
+      at1: assinaturasData.t1 || '',
+      at2: assinaturasData.t2 || ''
     };
 
     try {
@@ -521,9 +653,9 @@
       try {
         await navigator.clipboard.writeText(urlFinal);
         statusEl.style.color = '#059669';
-        statusEl.innerText = `✓ Link curto copiado (${urlFinal})! Válido por 24h. Cole no WhatsApp para assinatura.`;
+        statusEl.innerText = `✓ Link travado copiado (${urlFinal})! Válido por 24h. Quem abrir poderá apenas assinar.`;
       } catch (clipErr) {
-        prompt('Copie o link curto abaixo e envie no WhatsApp (válido por 24h):', urlFinal);
+        prompt('Copie o link travado abaixo e envie no WhatsApp (válido por 24h):', urlFinal);
       }
     } catch (e) {
       statusEl.style.color = '#dc2626';
@@ -544,6 +676,7 @@
       }
       const d = await resp.json();
 
+      modoSomenteAssinatura = true;
       if (d.cod) codigoHash = d.cod;
       if (d.tipo) document.getElementById('tipoDoc').value = d.tipo;
       alternarCampos();
@@ -574,17 +707,38 @@
       if (d.det) document.getElementById('textoDetalhes').value = d.det;
       if (d.val) document.getElementById('validadeDoc').value = d.val;
       if (d.test) document.getElementById('incluirTestemunhas').value = d.test;
+      alternarQuadrosTestemunhas();
 
+      if (d.t1Nome) document.getElementById('t1Nome').value = d.t1Nome;
+      if (d.t1Cpf) document.getElementById('t1Cpf').value = d.t1Cpf;
+      if (d.t2Nome) document.getElementById('t2Nome').value = d.t2Nome;
+      if (d.t2Cpf) document.getElementById('t2Cpf').value = d.t2Cpf;
+
+      // Bloqueia totalmente o formulário de edição para impedir adulteração
+      const blocoEdicao = document.getElementById('blocoEdicaoFormulario');
+      blocoEdicao.style.display = 'none';
+      blocoEdicao.querySelectorAll('input, select, textarea, button').forEach(el => {
+        el.disabled = true;
+      });
+
+      document.getElementById('tituloSecaoAssinaturas').innerText = 'Assinatura Digital do Documento';
+      document.getElementById('btnCopiarLinkRemoto').innerText = '📲 Copiar Link Atualizado para Próxima Assinatura';
+
+      // Carrega e trava as assinaturas que já foram feitas anteriormente
       if (d.ass) {
-        assinaturaBase64 = d.ass;
-        const canvas = document.getElementById('canvasAss');
-        const ctx = canvas.getContext('2d');
-        const img = new Image();
-        img.onload = () => {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        };
-        img.src = d.ass;
+        assinaturasData.p1 = d.ass;
+        desenharImagemNoCanvas('canvasAss', d.ass);
+        travarAssinaturaJaFeita('p1');
+      }
+      if (d.at1) {
+        assinaturasData.t1 = d.at1;
+        desenharImagemNoCanvas('canvasSigT1', d.at1);
+        travarAssinaturaJaFeita('t1');
+      }
+      if (d.at2) {
+        assinaturasData.t2 = d.at2;
+        desenharImagemNoCanvas('canvasSigT2', d.at2);
+        travarAssinaturaJaFeita('t2');
       }
 
       document.getElementById('bannerAssinaturaRemota').style.display = 'block';
@@ -749,7 +903,6 @@
       try {
         let dados = null;
 
-        // 1ª tentativa: publica.cnpj.ws
         try {
           const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${d}`);
           if (respWs.ok) {
@@ -769,7 +922,6 @@
           }
         } catch (e1) {}
 
-        // 2ª tentativa (fallback): BrasilAPI
         if (!dados || !dados.razao) {
           try {
             const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`);
@@ -790,7 +942,6 @@
           } catch (e2) {}
         }
 
-        // 3ª tentativa (fallback): MinhaReceita
         if (!dados || !dados.razao) {
           try {
             const respMr = await fetch(`https://minhareceita.org/${d}`);
@@ -969,6 +1120,11 @@
     const cidadeAss = document.getElementById('cidadeAss').value.trim() || 'Local';
     const testemunhas = document.getElementById('incluirTestemunhas').value === 'sim';
 
+    const t1Nome = document.getElementById('t1Nome')?.value.trim() || '_________________________________';
+    const t1Cpf = document.getElementById('t1Cpf')?.value.trim() || '__________________________________';
+    const t2Nome = document.getElementById('t2Nome')?.value.trim() || '_________________________________';
+    const t2Cpf = document.getElementById('t2Cpf')?.value.trim() || '__________________________________';
+
     const hoje = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
     let titulo = '';
     let subtitulo = '';
@@ -1043,18 +1199,24 @@
 
     const htmlTestemunhas = testemunhas ? `
       <div class="testemunhas-grid">
-        <div>
+        <div class="test-box">
+          <div class="test-img-box">
+            ${assinaturasData.t1 ? `<img src="${assinaturasData.t1}" alt="Assinatura Testemunha 1" />` : ''}
+          </div>
           <div class="test-linha">
             <strong>Testemunha 1</strong><br/>
-            Nome: _________________________________<br/>
-            CPF: __________________________________
+            Nome: ${t1Nome}<br/>
+            CPF: ${t1Cpf}
           </div>
         </div>
-        <div>
+        <div class="test-box">
+          <div class="test-img-box">
+            ${assinaturasData.t2 ? `<img src="${assinaturasData.t2}" alt="Assinatura Testemunha 2" />` : ''}
+          </div>
           <div class="test-linha">
             <strong>Testemunha 2</strong><br/>
-            Nome: _________________________________<br/>
-            CPF: __________________________________
+            Nome: ${t2Nome}<br/>
+            CPF: ${t2Cpf}
           </div>
         </div>
       </div>
@@ -1074,7 +1236,7 @@
 
         <div class="assinatura-area">
           <div class="ass-img-box">
-            ${assinaturaBase64 ? `<img src="${assinaturaBase64}" alt="Assinatura" />` : ''}
+            ${assinaturasData.p1 ? `<img src="${assinaturasData.p1}" alt="Assinatura" />` : ''}
           </div>
           <div class="ass-linha">
             <strong>${p1Nome}</strong><br/>
@@ -1091,8 +1253,8 @@
     `;
   }
 
-  function initCanvas() {
-    const canvas = document.getElementById('canvasAss');
+  function inicializarCanvasAssinatura(parte, canvasId) {
+    const canvas = document.getElementById(canvasId);
     const ctx = canvas.getContext('2d');
     let drawing = false;
     const rect = canvas.getBoundingClientRect();
@@ -1108,9 +1270,27 @@
       return { x: t.clientX - r.left, y: t.clientY - r.top };
     };
 
-    const start = (e) => { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
-    const move = (e) => { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
-    const end = () => { if (!drawing) return; drawing = false; assinaturaBase64 = canvas.toDataURL('image/png'); renderizar(); };
+    const start = (e) => {
+      if (assinaturasTravadas[parte]) return;
+      e.preventDefault();
+      drawing = true;
+      const p = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    };
+    const move = (e) => {
+      if (!drawing || assinaturasTravadas[parte]) return;
+      e.preventDefault();
+      const p = getPos(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    };
+    const end = () => {
+      if (!drawing) return;
+      drawing = false;
+      assinaturasData[parte] = canvas.toDataURL('image/png');
+      renderizar();
+    };
 
     canvas.addEventListener('mousedown', start);
     canvas.addEventListener('mousemove', move);
@@ -1120,10 +1300,12 @@
     canvas.addEventListener('touchend', end);
   }
 
-  function limparAssinatura() {
-    const canvas = document.getElementById('canvasAss');
+  function limparAssinatura(parte) {
+    if (assinaturasTravadas[parte]) return;
+    const mapa = { p1: 'canvasAss', t1: 'canvasSigT1', t2: 'canvasSigT2' };
+    const canvas = document.getElementById(mapa[parte]);
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-    assinaturaBase64 = '';
+    assinaturasData[parte] = '';
     renderizar();
   }
 
@@ -1264,7 +1446,10 @@
   }
 
   alternarCampos();
-  initCanvas();
+  alternarQuadrosTestemunhas();
+  inicializarCanvasAssinatura('p1', 'canvasAss');
+  inicializarCanvasAssinatura('t1', 'canvasSigT1');
+  inicializarCanvasAssinatura('t2', 'canvasSigT2');
   carregarDadosDoLinkRemoto();
   renderizar();
   carregarConfig();

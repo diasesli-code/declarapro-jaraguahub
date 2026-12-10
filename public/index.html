@@ -761,17 +761,51 @@
   }
 
   async function gerarPdfLimpo() {
+    const btn = document.getElementById('btnGerarPrincipal');
+    const textoOriginalBtn = btn ? btn.innerText : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerText = 'Gerando PDF A4, aguarde...';
+    }
+
     const marca = document.getElementById('marcaDagua');
-    marca.style.display = 'none';
     const el = document.getElementById('documento-a4');
-    await html2pdf().set({
-      margin: [10, 10, 10, 10],
-      filename: `Documento_Oficial_${codigoHash}_JaraguaHub.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    }).from(el).save();
-    marca.style.display = 'block';
+    const scrollAnterior = window.scrollY;
+    const sombraOriginal = el.style.boxShadow;
+    const minHeightOriginal = el.style.minHeight;
+
+    try {
+      marca.style.display = 'none';
+      el.style.boxShadow = 'none';
+      el.style.minHeight = 'auto';
+
+      window.scrollTo(0, 0);
+      await new Promise(r => setTimeout(r, 120));
+
+      await html2pdf().set({
+        margin: [8, 0, 10, 0],
+        filename: `Declaracao_${codigoHash}_JaraguaHub.pdf`,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: {
+          scale: 1.5,
+          useCORS: true,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: document.documentElement.scrollWidth
+        },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      }).from(el).save();
+    } finally {
+      marca.style.display = 'block';
+      el.style.boxShadow = sombraOriginal;
+      el.style.minHeight = minHeightOriginal;
+      window.scrollTo(0, scrollAnterior);
+      if (btn) {
+        btn.disabled = false;
+        btn.innerText = textoOriginalBtn;
+      }
+    }
   }
 
   alternarCampos();

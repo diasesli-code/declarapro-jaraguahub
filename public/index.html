@@ -378,8 +378,101 @@
   let dadosCepCache = { p1: null, p2: null };
   let codigoHash = 'JH-DC-' + Math.floor(1000 + Math.random() * 9000);
 
+  // --- FORMATAÇÃO DE NOMES PRÓPRIOS E CORRETOR ORTOGRÁFICO AUTOMÁTICO ---
+  function formatarNomeProprioBr(texto) {
+    if (!texto) return texto;
+    const preposicoes = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'em', 'na', 'no', 'nas', 'nos', 'a', 'o', 'as', 'os']);
+    const siglas = new Set(['ltda', 'me', 'epp', 'eireli', 's/a', 'sa', 's.a.', 'cnpj', 'cpf', 'rg', 'ssp', 'detran', 'inss', 'sp', 'rj', 'mg', 'rs', 'pr', 'sc', 'ba', 'pe', 'ce', 'df', 'go', 'es', 'mt', 'ms', 'pa', 'am', 'ma', 'pb', 'rn', 'al', 'se', 'pi', 'ro', 'to', 'ac', 'ap', 'rr']);
+
+    return texto
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+      .split(' ')
+      .map((palavra, idx) => {
+        const limpa = palavra.toLowerCase();
+        if (siglas.has(limpa)) return palavra.toUpperCase();
+        if (idx > 0 && preposicoes.has(limpa)) return limpa;
+        return limpa.charAt(0).toUpperCase() + limpa.slice(1);
+      })
+      .join(' ');
+  }
+
+  const dicionarioCorrecoes = [
+    [/\bnao\b/gi, 'não'], [/\bsao\b/gi, 'são'], [/\bestao\b/gi, 'estão'],
+    [/\bsera\b/gi, 'será'], [/\bserao\b/gi, 'serão'], [/\bja\b/gi, 'já'],
+    [/\bate\b/gi, 'até'], [/\bso\b/gi, 'só'], [/\bmes\b/gi, 'mês'],
+    [/\bnumero\b/gi, 'número'], [/\bendereco\b/gi, 'endereço'],
+    [/\bimovel\b/gi, 'imóvel'], [/\bveiculo\b/gi, 'veículo'],
+    [/\bservico\b/gi, 'serviço'], [/\bservicos\b/gi, 'serviços'],
+    [/\bmanutencao\b/gi, 'manutenção'], [/\binstalacao\b/gi, 'instalação'],
+    [/\btransferencia\b/gi, 'transferência'], [/\bproprietario\b/gi, 'proprietário'],
+    [/\bprocuracao\b/gi, 'procuração'], [/\bdeclaracao\b/gi, 'declaração'],
+    [/\bresidencia\b/gi, 'residência'], [/\bautonomo\b/gi, 'autônomo'],
+    [/\bautonoma\b/gi, 'autônoma'], [/\bhipossuficiencia\b/gi, 'hipossuficiência'],
+    [/\bautorizacao\b/gi, 'autorização'], [/\bdocumentacao\b/gi, 'documentação'],
+    [/\borgao\b/gi, 'órgão'], [/\bpublico\b/gi, 'público'],
+    [/\beletrica\b/gi, 'elétrica'], [/\btecnico\b/gi, 'técnico'],
+    [/\bjoao\b/gi, 'João'], [/\bjose\b/gi, 'José'], [/\bantonio\b/gi, 'Antônio'],
+    [/\bmarcio\b/gi, 'Márcio'], [/\bfabio\b/gi, 'Fábio'], [/\bsergio\b/gi, 'Sérgio'],
+    [/\bandre\b/gi, 'André'], [/\bvinicius\b/gi, 'Vinícius'], [/\bpatricia\b/gi, 'Patrícia'],
+    [/\bleticia\b/gi, 'Letícia'], [/\bmonica\b/gi, 'Mônica'], [/\bveronica\b/gi, 'Verônica'],
+    [/\bclaudia\b/gi, 'Cláudia'], [/\bflavia\b/gi, 'Flávia'], [/\bsonia\b/gi, 'Sônia']
+  ];
+
+  function aplicarCorretorEmTexto(texto) {
+    if (!texto) return texto;
+    let limpo = texto.replace(/\s{2,}/g, ' ').trim();
+    limpo = limpo.replace(/\s+([,.;:!?])/g, '$1');
+    limpo = limpo.replace(/([,.;:!?])([^\s\d])/g, '$1 $2');
+
+    dicionarioCorrecoes.forEach(([regex, substituto]) => {
+      limpo = limpo.replace(regex, (match) => {
+        if (match === match.toUpperCase()) return substituto.toUpperCase();
+        if (match[0] === match[0].toUpperCase()) {
+          return substituto.charAt(0).toUpperCase() + substituto.slice(1);
+        }
+        return substituto;
+      });
+    });
+
+    limpo = limpo.replace(/(^\s*[a-zà-ú])|([.!?]\s+[a-zà-ú])/g, (m) => m.toUpperCase());
+    return limpo;
+  }
+
+  function higienizarCamposDeclaraPro() {
+    ['p1Nome', 'p2Nome', 'cidadeAss'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value.trim()) {
+        el.value = formatarNomeProprioBr(aplicarCorretorEmTexto(el.value));
+      }
+    });
+
+    ['p1Nac', 'p1Civil', 'p1Prof', 'p2Nac', 'p2Civil', 'p2Prof'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value.trim()) {
+        el.value = aplicarCorretorEmTexto(el.value).toLowerCase();
+      }
+    });
+
+    ['p1End', 'p2End', 'campoExtra1', 'campoExtra2', 'textoDetalhes', 'validadeDoc'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value.trim()) {
+        el.value = aplicarCorretorEmTexto(el.value);
+      }
+    });
+
+    renderizar();
+  }
+
+  document.addEventListener('focusout', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') && e.target.type !== 'email') {
+      higienizarCamposDeclaraPro();
+    }
+  });
+
   // --- LINK CURTO DE ASSINATURA REMOTA (EXPIRA EM 24H NA MEMÓRIA DO SERVIDOR) ---
   async function copiarLinkAssinaturaRemota() {
+    higienizarCamposDeclaraPro();
     const statusEl = document.getElementById('statusLinkRemoto');
     statusEl.style.color = '#1d4ed8';
     statusEl.innerText = 'Gerando link curto para WhatsApp...';
@@ -656,37 +749,66 @@
       try {
         let dados = null;
 
-        const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${d}`);
-        if (respWs.ok) {
-          const j2 = await respWs.json();
-          const est = j2.estabelecimento || {};
-          const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
-          dados = {
-            razao: j2.razao_social || est.nome_fantasia || '',
-            cep: (est.cep || '').replace(/\D/g, ''),
-            logradouro: `${tipoLog}${est.logradouro || ''}`.trim(),
-            numero: est.numero || '',
-            complemento: est.complemento || '',
-            bairro: est.bairro || '',
-            municipio: est.cidade?.nome || '',
-            uf: est.estado?.sigla || ''
-          };
-        } else {
-          const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`);
-          if (respBr.ok) {
-            const j = await respBr.json();
-            const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
+        // 1ª tentativa: publica.cnpj.ws
+        try {
+          const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${d}`);
+          if (respWs.ok) {
+            const j2 = await respWs.json();
+            const est = j2.estabelecimento || {};
+            const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
             dados = {
-              razao: j.razao_social || j.nome_fantasia || '',
-              cep: (j.cep || '').replace(/\D/g, ''),
-              logradouro: `${tipoLog}${j.logradouro || ''}`.trim(),
-              numero: j.numero || '',
-              complemento: j.complemento || '',
-              bairro: j.bairro || '',
-              municipio: j.municipio || '',
-              uf: j.uf || ''
+              razao: j2.razao_social || est.nome_fantasia || '',
+              cep: (est.cep || '').replace(/\D/g, ''),
+              logradouro: `${tipoLog}${est.logradouro || ''}`.trim(),
+              numero: est.numero || '',
+              complemento: est.complemento || '',
+              bairro: est.bairro || '',
+              municipio: est.cidade?.nome || '',
+              uf: est.estado?.sigla || ''
             };
           }
+        } catch (e1) {}
+
+        // 2ª tentativa (fallback): BrasilAPI
+        if (!dados || !dados.razao) {
+          try {
+            const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`);
+            if (respBr.ok) {
+              const j = await respBr.json();
+              const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
+              dados = {
+                razao: j.razao_social || j.nome_fantasia || '',
+                cep: (j.cep || '').replace(/\D/g, ''),
+                logradouro: `${tipoLog}${j.logradouro || ''}`.trim(),
+                numero: j.numero || '',
+                complemento: j.complemento || '',
+                bairro: j.bairro || '',
+                municipio: j.municipio || '',
+                uf: j.uf || ''
+              };
+            }
+          } catch (e2) {}
+        }
+
+        // 3ª tentativa (fallback): MinhaReceita
+        if (!dados || !dados.razao) {
+          try {
+            const respMr = await fetch(`https://minhareceita.org/${d}`);
+            if (respMr.ok) {
+              const m = await respMr.json();
+              const tipoLog = m.descricao_tipo_de_logradouro ? m.descricao_tipo_de_logradouro + ' ' : '';
+              dados = {
+                razao: m.razao_social || m.nome_fantasia || '',
+                cep: (m.cep || '').replace(/\D/g, ''),
+                logradouro: `${tipoLog}${m.logradouro || ''}`.trim(),
+                numero: m.numero || '',
+                complemento: m.complemento || '',
+                bairro: m.bairro || '',
+                municipio: m.municipio || '',
+                uf: m.uf || ''
+              };
+            }
+          } catch (e3) {}
         }
 
         if (!dados || !dados.razao) {
@@ -1022,6 +1144,7 @@
   }
 
   async function abrirCheckout() {
+    higienizarCamposDeclaraPro();
     await carregarConfig();
 
     if (modoGratuitoAtivo) {

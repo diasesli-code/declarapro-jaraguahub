@@ -95,12 +95,28 @@
     .testemunha-inputs input {
       margin-bottom: 0; padding: 6px 8px; font-size: 0.78rem;
     }
+    .box-envio-remoto {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 12px; margin-top: 8px; margin-bottom: 8px;
+    }
     .btn-link-remoto {
       width: 100%; background: #0f2942; color: #fff; border: none;
-      padding: 11px; font-size: 0.88rem; font-weight: 700; border-radius: 8px;
-      cursor: pointer; margin-top: 6px; margin-bottom: 6px; transition: 0.2s;
+      padding: 10px; font-size: 0.85rem; font-weight: 700; border-radius: 7px;
+      cursor: pointer; margin-bottom: 6px; transition: 0.2s;
     }
     .btn-link-remoto:hover { background: #1e3a8a; }
+    .btn-devolver-zap {
+      width: 100%; background: #15803d; color: #fff; border: none;
+      padding: 11px; font-size: 0.86rem; font-weight: 700; border-radius: 7px;
+      cursor: pointer; margin-bottom: 6px; transition: 0.2s;
+    }
+    .btn-devolver-zap:hover { background: #166534; }
+    .btn-devolver-email {
+      width: 100%; background: #1d4ed8; color: #fff; border: none;
+      padding: 11px; font-size: 0.86rem; font-weight: 700; border-radius: 7px;
+      cursor: pointer; margin-bottom: 6px; transition: 0.2s;
+    }
+    .btn-devolver-email:hover { background: #1e40af; }
     .btn-primary {
       width: 100%; background: var(--success); color: #fff; border: none; padding: 14px;
       font-size: 1rem; font-weight: 700; border-radius: 8px; cursor: pointer;
@@ -197,7 +213,7 @@
 <div class="container">
   <div class="panel">
     <div id="bannerAssinaturaRemota" class="banner-remoto">
-      🔒 <strong>Modo Somente Assinatura:</strong> O texto e os dados deste documento foram <strong>travados pelo emitente</strong> para segurança jurídica. Confira o documento ao lado, assine no seu quadro abaixo e baixe o PDF oficial.
+      🔒 <strong>Modo Somente Assinatura:</strong> O texto e os dados deste documento foram <strong>travados pelo emitente</strong> para segurança jurídica. Confira o documento ao lado, desenhe sua assinatura abaixo e devolva diretamente pelo WhatsApp ou E-mail.
     </div>
 
     <!-- BLOCO DE EDIÇÃO DO DOCUMENTO (OCULTADO E BLOQUEADO NO LINK REMOTO) -->
@@ -334,7 +350,7 @@
       </div>
     </div>
 
-    <!-- SEÇÃO DE ASSINATURAS (SEMPRE VISÍVEL, MAS ASSINATURAS JÁ FEITAS FICAM TRAVADAS NO LINK REMOTO) -->
+    <!-- SEÇÃO 5: ASSINATURAS E ENVIO/DEVOLUÇÃO -->
     <div class="section-title" id="tituloSecaoAssinaturas">5. Assinatura Digital e Envio Remoto</div>
     <p style="font-size:0.78rem; color:#475569; margin-bottom:8px;">
       Assine na tela (ou deixe em branco para assinar com <strong>GOV.BR</strong>, <strong>Certificado Digital e-CPF/e-CNPJ</strong> ou à caneta):
@@ -374,10 +390,53 @@
       </div>
     </div>
 
-    <button type="button" class="btn-link-remoto" id="btnCopiarLinkRemoto" onclick="copiarLinkAssinaturaRemota()">
-      📲 Copiar Link Travado para Declarante / Testemunhas Assinarem
-    </button>
-    <small id="statusLinkRemoto" style="display:block; text-align:center; font-size:0.76rem; color:#059669; margin-bottom:4px;"></small>
+    <!-- CAIXA DE ENVIO / DEVOLUÇÃO POR WHATSAPP E E-MAIL -->
+    <div class="box-envio-remoto">
+      <div id="wrapContatoEmitente">
+        <p style="font-size: 0.78rem; font-weight: 700; color: #0f2942; margin-bottom: 6px;">
+          📩 Dados do Escritório / Emitente para Devolução Assinada (Opcional):
+        </p>
+        <div class="row">
+          <div>
+            <label style="font-size: 0.75rem;">Seu WhatsApp (com DDD)</label>
+            <input type="tel" id="zapEmitente" placeholder="(11) 99999-9999" maxlength="15" oninput="mascaraZapEmitente()" style="margin-bottom: 6px;" />
+          </div>
+          <div>
+            <label style="font-size: 0.75rem;">Seu E-mail</label>
+            <input type="email" id="emailEmitente" placeholder="contato@escritorio.com.br" style="margin-bottom: 6px;" />
+          </div>
+        </div>
+        <button type="button" class="btn-link-remoto" onclick="processarLinkRemoto('copiar')">
+          📋 Copiar Link Travado para Enviar
+        </button>
+        <div class="row">
+          <button type="button" class="btn-devolver-zap" style="margin-bottom:0;" onclick="processarLinkRemoto('zap_enviar')">
+            📲 Enviar via WhatsApp
+          </button>
+          <button type="button" class="btn-devolver-email" style="margin-bottom:0;" onclick="processarLinkRemoto('email_enviar')">
+            ✉️ Enviar via E-mail
+          </button>
+        </div>
+      </div>
+
+      <!-- BOTÕES QUE APARECEM PARA QUEM RECEBEU O LINK DEVOLVER ASSINADO -->
+      <div id="wrapBotoesDevolucao" style="display:none;">
+        <p style="font-size: 0.8rem; font-weight: 700; color: #166534; margin-bottom: 8px; text-align:center;">
+          Após assinar, devolva o documento ao emitente:
+        </p>
+        <button type="button" class="btn-devolver-zap" onclick="processarLinkRemoto('zap_devolver')">
+          ✅ Devolver Assinado no WhatsApp do Emitente
+        </button>
+        <button type="button" class="btn-devolver-email" onclick="processarLinkRemoto('email_devolver')">
+          ✉️ Devolver Assinado no E-mail do Emitente
+        </button>
+        <button type="button" class="btn-link-remoto" style="margin-bottom:0;" onclick="processarLinkRemoto('copiar')">
+          📋 Copiar Link Atualizado
+        </button>
+      </div>
+
+      <small id="statusLinkRemoto" style="display:block; text-align:center; font-size:0.76rem; color:#059669; margin-top:6px;"></small>
+    </div>
 
     <button id="btnGerarPrincipal" class="btn-primary" onclick="abrirCheckout()">
       Gerar PDF Oficial Limpo (R$ 2,90)
@@ -387,8 +446,8 @@
       <summary>⚖️ Validade Jurídica & Como Assinar à Distância (Clique para ver)</summary>
       <ul>
         <li><strong>Dispensa Cartório:</strong> Declarações particulares têm plena validade legal pela Lei nº 7.115/1983 e Lei nº 13.726/2018 (proibida a exigência de reconhecimento de firma por órgãos públicos, salvo dúvida fundada).</li>
-        <li><strong>Outra pessoa à distância (sem GOV.BR):</strong> Preencha os dados, clique em <em>"Copiar Link Travado..."</em> e envie no WhatsApp. Quem receber verá o documento bloqueado para edição e poderá apenas assinar o quadro correspondente.</li>
-        <li><strong>Com GOV.BR ou Certificado Digital (e-CPF / e-CNPJ A1/A3):</strong> Deixe o quadro na tela em branco, baixe o PDF limpo e assine gratuitamente em <strong>assinador.iti.br</strong> ou no <strong>Adobe Acrobat Reader</strong> (validade equivalente à firma reconhecida).</li>
+        <li><strong>Outra pessoa à distância:</strong> Preencha os dados, informe seu WhatsApp/E-mail e envie o link travado. Ao assinar, a pessoa clica em devolver e o link atualizado volta direto para você baixar o PDF final.</li>
+        <li><strong>Com GOV.BR ou Certificado Digital (e-CPF / e-CNPJ A1/A3):</strong> Deixe o quadro na tela em branco, baixe o PDF limpo e assine gratuitamente em <strong>assinador.iti.br</strong> ou no <strong>Adobe Acrobat Reader</strong>.</li>
       </ul>
     </details>
 
@@ -442,11 +501,26 @@
   let assinaturasData = { p1: '', t1: '', t2: '' };
   let assinaturasTravadas = { p1: false, t1: false, t2: false };
   let modoSomenteAssinatura = false;
+  let zapEmitenteSalvo = '';
+  let emailEmitenteSalvo = '';
   let mpPublicKey = '';
   let modoGratuitoAtivo = false;
   let intervalStatus = null;
   let dadosCepCache = { p1: null, p2: null };
   let codigoHash = 'JH-DC-' + Math.floor(1000 + Math.random() * 9000);
+
+  function mascaraZapEmitente() {
+    const el = document.getElementById('zapEmitente');
+    if (!el) return;
+    let d = el.value.replace(/\D/g, '').slice(0, 11);
+    if (d.length > 6) {
+      el.value = `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+    } else if (d.length > 2) {
+      el.value = `(${d.slice(0, 2)}) ${d.slice(2)}`;
+    } else {
+      el.value = d;
+    }
+  }
 
   function alternarQuadrosTestemunhas() {
     const ativo = document.getElementById('incluirTestemunhas').value === 'sim';
@@ -596,15 +670,24 @@
     }
   });
 
-  // --- LINK CURTO DE ASSINATURA REMOTA (EXPIRA EM 24H NA MEMÓRIA DO SERVIDOR) ---
-  async function copiarLinkAssinaturaRemota() {
+  // --- ENVIO E DEVOLUÇÃO POR WHATSAPP, E-MAIL OU LINK CURTO ---
+  async function processarLinkRemoto(acao) {
     higienizarCamposDeclaraPro();
     const statusEl = document.getElementById('statusLinkRemoto');
     statusEl.style.color = '#1d4ed8';
-    statusEl.innerText = 'Gerando link travado para WhatsApp...';
+    statusEl.innerText = 'Preparando documento seguro...';
+
+    const zapAtual = modoSomenteAssinatura
+      ? zapEmitenteSalvo
+      : (document.getElementById('zapEmitente')?.value || '').replace(/\D/g, '');
+    const emailAtual = modoSomenteAssinatura
+      ? emailEmitenteSalvo
+      : (document.getElementById('emailEmitente')?.value || '').trim();
 
     const pacote = {
       cod: codigoHash,
+      zap: zapAtual,
+      eml: emailAtual,
       tipo: document.getElementById('tipoDoc').value,
       p1Doc: document.getElementById('p1Doc').value,
       p1Rg: document.getElementById('p1Rg').value,
@@ -650,16 +733,53 @@
 
       const urlFinal = `${window.location.origin}${window.location.pathname}?r=${id}`;
 
+      if (acao === 'zap_enviar') {
+        const msg = encodeURIComponent(`Olá! Segue o documento oficial (Cód. ${codigoHash}) para conferência e assinatura digital:\n${urlFinal}`);
+        window.open(`https://wa.me/?text=${msg}`, '_blank');
+        statusEl.style.color = '#059669';
+        statusEl.innerText = '✓ WhatsApp aberto! Selecione o contato para enviar.';
+        return;
+      }
+
+      if (acao === 'email_enviar') {
+        const assunto = encodeURIComponent(`Assinatura de Documento Oficial — Cód. ${codigoHash}`);
+        const corpo = encodeURIComponent(`Olá,\n\nSegue o link seguro para conferência e assinatura digital do documento (Cód. ${codigoHash}):\n\n${urlFinal}\n\nEste link é válido por 24 horas.\nAtenciosamente.`);
+        window.location.href = `mailto:?subject=${assunto}&body=${corpo}`;
+        statusEl.style.color = '#059669';
+        statusEl.innerText = '✓ Aplicativo de e-mail aberto com o link pronto para envio!';
+        return;
+      }
+
+      if (acao === 'zap_devolver') {
+        const msg = encodeURIComponent(`Olá! Já assinei o documento (Cód. ${codigoHash}). Acesse o arquivo assinado neste link:\n${urlFinal}`);
+        const destino = zapAtual.length >= 10 ? `55${zapAtual}` : '';
+        window.open(`https://wa.me/${destino}?text=${msg}`, '_blank');
+        statusEl.style.color = '#059669';
+        statusEl.innerText = '✓ WhatsApp aberto para devolução direta ao emitente!';
+        return;
+      }
+
+      if (acao === 'email_devolver') {
+        const assunto = encodeURIComponent(`Devolução de Documento Assinado — Cód. ${codigoHash}`);
+        const corpo = encodeURIComponent(`Olá,\n\nInformo que o documento (Cód. ${codigoHash}) já foi assinado.\n\nAcesse o arquivo atualizado pelo link abaixo:\n${urlFinal}\n\nAtenciosamente.`);
+        window.location.href = `mailto:${encodeURIComponent(emailAtual)}?subject=${assunto}&body=${corpo}`;
+        statusEl.style.color = '#059669';
+        statusEl.innerText = emailAtual
+          ? `✓ E-mail aberto endereçado para ${emailAtual}!`
+          : '✓ Aplicativo de e-mail aberto! Preencha o destinatário e envie.';
+        return;
+      }
+
       try {
         await navigator.clipboard.writeText(urlFinal);
         statusEl.style.color = '#059669';
-        statusEl.innerText = `✓ Link travado copiado (${urlFinal})! Válido por 24h. Quem abrir poderá apenas assinar.`;
+        statusEl.innerText = `✓ Link travado copiado (${urlFinal})! Válido por 24h.`;
       } catch (clipErr) {
-        prompt('Copie o link travado abaixo e envie no WhatsApp (válido por 24h):', urlFinal);
+        prompt('Copie o link travado abaixo (válido por 24h):', urlFinal);
       }
     } catch (e) {
       statusEl.style.color = '#dc2626';
-      statusEl.innerText = '✕ Não foi possível gerar o link agora. Verifique se o server.js foi atualizado.';
+      statusEl.innerText = '✕ Não foi possível gerar o link agora.';
     }
   }
 
@@ -677,6 +797,8 @@
       const d = await resp.json();
 
       modoSomenteAssinatura = true;
+      zapEmitenteSalvo = (d.zap || '').replace(/\D/g, '');
+      emailEmitenteSalvo = (d.eml || '').trim();
       if (d.cod) codigoHash = d.cod;
       if (d.tipo) document.getElementById('tipoDoc').value = d.tipo;
       alternarCampos();
@@ -714,7 +836,6 @@
       if (d.t2Nome) document.getElementById('t2Nome').value = d.t2Nome;
       if (d.t2Cpf) document.getElementById('t2Cpf').value = d.t2Cpf;
 
-      // Bloqueia totalmente o formulário de edição para impedir adulteração
       const blocoEdicao = document.getElementById('blocoEdicaoFormulario');
       blocoEdicao.style.display = 'none';
       blocoEdicao.querySelectorAll('input, select, textarea, button').forEach(el => {
@@ -722,9 +843,9 @@
       });
 
       document.getElementById('tituloSecaoAssinaturas').innerText = 'Assinatura Digital do Documento';
-      document.getElementById('btnCopiarLinkRemoto').innerText = '📲 Copiar Link Atualizado para Próxima Assinatura';
+      document.getElementById('wrapContatoEmitente').style.display = 'none';
+      document.getElementById('wrapBotoesDevolucao').style.display = 'block';
 
-      // Carrega e trava as assinaturas que já foram feitas anteriormente
       if (d.ass) {
         assinaturasData.p1 = d.ass;
         desenharImagemNoCanvas('canvasAss', d.ass);
@@ -818,7 +939,7 @@
     if (resto !== parseInt(cpf.charAt(9))) return false;
     soma = 0;
     for (let i = 0; i < 10; i++) soma += parseInt(cpf.charAt(i)) * (11 - i);
-    resto = 11 - (soma % 11);
+    resto = (soma * 10) % 11;
     if (resto === 10 || resto === 11) resto = 0;
     return resto === parseInt(cpf.charAt(10));
   }

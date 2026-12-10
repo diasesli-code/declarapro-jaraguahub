@@ -37,6 +37,10 @@
       background: #fff; border-radius: 10px; padding: 20px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;
     }
+    .banner-remoto {
+      display: none; background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a;
+      padding: 12px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.84rem; line-height: 1.45;
+    }
     .section-title {
       font-size: 0.92rem; font-weight: 700; color: var(--primary);
       border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; margin: 18px 0 12px;
@@ -62,12 +66,28 @@
       width: 100%; height: 90px; background: #fff; border: 1px dashed #94a3b8;
       border-radius: 6px; cursor: crosshair; touch-action: none; display: block;
     }
+    .btn-link-remoto {
+      width: 100%; background: #0f2942; color: #fff; border: none;
+      padding: 11px; font-size: 0.88rem; font-weight: 700; border-radius: 8px;
+      cursor: pointer; margin-top: 10px; margin-bottom: 6px; transition: 0.2s;
+    }
+    .btn-link-remoto:hover { background: #1e3a8a; }
     .btn-primary {
       width: 100%; background: var(--success); color: #fff; border: none; padding: 14px;
       font-size: 1rem; font-weight: 700; border-radius: 8px; cursor: pointer;
-      margin-top: 12px; transition: 0.2s;
+      margin-top: 8px; transition: 0.2s;
     }
     .btn-primary:hover { background: #047857; }
+    .info-juridica-box {
+      margin-top: 10px; padding: 11px 14px; background: #f0fdf4; border: 1px solid #bbf7d0;
+      border-radius: 8px; font-size: 0.78rem; color: #166534; line-height: 1.5;
+    }
+    .info-juridica-box summary {
+      font-weight: 700; cursor: pointer; color: #14532d; list-style: none;
+    }
+    .info-juridica-box summary::-webkit-details-marker { display: none; }
+    .info-juridica-box ul { margin: 8px 0 0 16px; }
+    .info-juridica-box li { margin-bottom: 4px; }
 
     /* Preview A4 Limpo */
     .preview-wrapper {
@@ -144,6 +164,10 @@
 
 <div class="container">
   <div class="panel">
+    <div id="bannerAssinaturaRemota" class="banner-remoto">
+      ✍️ <strong>Modo Assinatura Remota:</strong> Este documento já foi preenchido. Confira o texto ao lado, desenhe sua assinatura na <strong>Seção 5</strong> e clique no botão verde para baixar o PDF oficial assinado!
+    </div>
+
     <div class="section-title">1. Modelo de Documento Oficial</div>
     <label>Selecione o Tipo de Procuração ou Declaração</label>
     <select id="tipoDoc" onchange="alternarCampos(); renderizar();">
@@ -275,20 +299,35 @@
       </div>
     </div>
 
-    <div class="section-title">5. Assinatura Digital na Tela (Opcional)</div>
+    <div class="section-title">5. Assinatura Digital e Envio Remoto</div>
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-      <span style="font-size:0.78rem; color:#475569;">Assine com o dedo ou mouse para sair no PDF:</span>
+      <span style="font-size:0.78rem; color:#475569;">Assine na tela (ou deixe em branco para <strong>GOV.BR</strong> / <strong>e-CPF</strong>):</span>
       <button type="button" onclick="limparAssinatura()" style="background:#e2e8f0; border:none; padding:3px 8px; border-radius:4px; font-size:0.74rem; cursor:pointer;">Limpar</button>
     </div>
     <canvas id="canvasAss" class="sig-canvas"></canvas>
 
+    <button type="button" class="btn-link-remoto" onclick="copiarLinkAssinaturaRemota()">
+      📲 Copiar Link para o Declarante / Outorgante Assinar (WhatsApp)
+    </button>
+    <small id="statusLinkRemoto" style="display:block; text-align:center; font-size:0.76rem; color:#059669; margin-bottom:4px;"></small>
+
     <button id="btnGerarPrincipal" class="btn-primary" onclick="abrirCheckout()">
       Gerar PDF Oficial Limpo (R$ 2,90)
     </button>
-    <div style="margin-top: 12px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
+
+    <details class="info-juridica-box">
+      <summary>⚖️ Validade Jurídica & Como Assinar à Distância (Clique para ver)</summary>
+      <ul>
+        <li><strong>Dispensa Cartório:</strong> Declarações particulares têm plena validade legal pela Lei nº 7.115/1983 e Lei nº 13.726/2018 (proibida a exigência de reconhecimento de firma por órgãos públicos, salvo dúvida fundada).</li>
+        <li><strong>Outra pessoa à distância (sem GOV.BR):</strong> Preencha os dados, clique em <em>"Copiar Link para o Declarante Assinar"</em> e envie no WhatsApp. Ao abrir o link, a pessoa desenha a assinatura na tela e baixa o PDF.</li>
+        <li><strong>Com GOV.BR ou Certificado Digital (e-CPF / e-CNPJ A1/A3):</strong> Deixe o quadro na tela em branco, baixe o PDF limpo e assine gratuitamente em <strong>assinador.iti.br</strong> ou no <strong>Adobe Acrobat Reader</strong> (validade equivalente à firma reconhecida).</li>
+      </ul>
+    </details>
+
+    <div style="margin-top: 10px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
       <span style="font-size: 1.1rem;">🔒</span>
       <span>
-        <strong>Privacidade LGPD:</strong> Seus dados e assinaturas são processados localmente no navegador para gerar o PDF e <strong>nunca ficam salvos</strong> em nossos servidores.
+        <strong>Privacidade LGPD:</strong> Seus dados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em banco de dados (links remotos expiram automaticamente em 24h).
         <a href="https://jaraguahub.com.br/privacidade.html" target="_blank" rel="noopener" style="color: #1d4ed8; text-decoration: underline;">Política de Privacidade</a>.
       </span>
     </div>
@@ -337,7 +376,130 @@
   let modoGratuitoAtivo = false;
   let intervalStatus = null;
   let dadosCepCache = { p1: null, p2: null };
-  const codigoHash = 'JH-DC-' + Math.floor(1000 + Math.random() * 9000);
+  let codigoHash = 'JH-DC-' + Math.floor(1000 + Math.random() * 9000);
+
+  // --- LINK CURTO DE ASSINATURA REMOTA (EXPIRA EM 24H NA MEMÓRIA DO SERVIDOR) ---
+  async function copiarLinkAssinaturaRemota() {
+    const statusEl = document.getElementById('statusLinkRemoto');
+    statusEl.style.color = '#1d4ed8';
+    statusEl.innerText = 'Gerando link curto para WhatsApp...';
+
+    const pacote = {
+      cod: codigoHash,
+      tipo: document.getElementById('tipoDoc').value,
+      p1Doc: document.getElementById('p1Doc').value,
+      p1Rg: document.getElementById('p1Rg').value,
+      p1Nome: document.getElementById('p1Nome').value,
+      p1Nac: document.getElementById('p1Nac').value,
+      p1Civil: document.getElementById('p1Civil').value,
+      p1Prof: document.getElementById('p1Prof').value,
+      p1Cep: document.getElementById('p1Cep').value,
+      p1Num: document.getElementById('p1Num').value,
+      p1End: document.getElementById('p1End').value,
+      cid: document.getElementById('cidadeAss').value,
+      p2Doc: document.getElementById('p2Doc').value,
+      p2Rg: document.getElementById('p2Rg').value,
+      p2Nome: document.getElementById('p2Nome').value,
+      p2Nac: document.getElementById('p2Nac').value,
+      p2Civil: document.getElementById('p2Civil').value,
+      p2Prof: document.getElementById('p2Prof').value,
+      p2Cep: document.getElementById('p2Cep').value,
+      p2Num: document.getElementById('p2Num').value,
+      p2End: document.getElementById('p2End').value,
+      ex1: document.getElementById('campoExtra1').value,
+      ex2: document.getElementById('campoExtra2').value,
+      det: document.getElementById('textoDetalhes').value,
+      val: document.getElementById('validadeDoc').value,
+      test: document.getElementById('incluirTestemunhas').value,
+      ass: assinaturaBase64 || ''
+    };
+
+    try {
+      const resp = await fetch('/api/compartilhar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pacote)
+      });
+      if (!resp.ok) throw new Error('Erro no servidor');
+      const { id } = await resp.json();
+
+      const urlFinal = `${window.location.origin}${window.location.pathname}?r=${id}`;
+
+      try {
+        await navigator.clipboard.writeText(urlFinal);
+        statusEl.style.color = '#059669';
+        statusEl.innerText = `✓ Link curto copiado (${urlFinal})! Válido por 24h. Cole no WhatsApp para assinatura.`;
+      } catch (clipErr) {
+        prompt('Copie o link curto abaixo e envie no WhatsApp (válido por 24h):', urlFinal);
+      }
+    } catch (e) {
+      statusEl.style.color = '#dc2626';
+      statusEl.innerText = '✕ Não foi possível gerar o link agora. Verifique se o server.js foi atualizado.';
+    }
+  }
+
+  async function carregarDadosDoLinkRemoto() {
+    const params = new URLSearchParams(window.location.search);
+    const idRemoto = params.get('r');
+    if (!idRemoto) return;
+
+    try {
+      const resp = await fetch(`/api/compartilhar/${encodeURIComponent(idRemoto)}`);
+      if (!resp.ok) {
+        alert('Este link de assinatura já expirou (prazo de 24 horas) ou é inválido.');
+        return;
+      }
+      const d = await resp.json();
+
+      if (d.cod) codigoHash = d.cod;
+      if (d.tipo) document.getElementById('tipoDoc').value = d.tipo;
+      alternarCampos();
+
+      if (d.p1Doc) document.getElementById('p1Doc').value = d.p1Doc;
+      if (d.p1Rg) document.getElementById('p1Rg').value = d.p1Rg;
+      if (d.p1Nome) document.getElementById('p1Nome').value = d.p1Nome;
+      if (d.p1Nac) document.getElementById('p1Nac').value = d.p1Nac;
+      if (d.p1Civil) document.getElementById('p1Civil').value = d.p1Civil;
+      if (d.p1Prof) document.getElementById('p1Prof').value = d.p1Prof;
+      if (d.p1Cep) document.getElementById('p1Cep').value = d.p1Cep;
+      if (d.p1Num) document.getElementById('p1Num').value = d.p1Num;
+      if (d.p1End) document.getElementById('p1End').value = d.p1End;
+      if (d.cid) document.getElementById('cidadeAss').value = d.cid;
+
+      if (d.p2Doc) document.getElementById('p2Doc').value = d.p2Doc;
+      if (d.p2Rg) document.getElementById('p2Rg').value = d.p2Rg;
+      if (d.p2Nome) document.getElementById('p2Nome').value = d.p2Nome;
+      if (d.p2Nac) document.getElementById('p2Nac').value = d.p2Nac;
+      if (d.p2Civil) document.getElementById('p2Civil').value = d.p2Civil;
+      if (d.p2Prof) document.getElementById('p2Prof').value = d.p2Prof;
+      if (d.p2Cep) document.getElementById('p2Cep').value = d.p2Cep;
+      if (d.p2Num) document.getElementById('p2Num').value = d.p2Num;
+      if (d.p2End) document.getElementById('p2End').value = d.p2End;
+
+      if (d.ex1) document.getElementById('campoExtra1').value = d.ex1;
+      if (d.ex2) document.getElementById('campoExtra2').value = d.ex2;
+      if (d.det) document.getElementById('textoDetalhes').value = d.det;
+      if (d.val) document.getElementById('validadeDoc').value = d.val;
+      if (d.test) document.getElementById('incluirTestemunhas').value = d.test;
+
+      if (d.ass) {
+        assinaturaBase64 = d.ass;
+        const canvas = document.getElementById('canvasAss');
+        const ctx = canvas.getContext('2d');
+        const img = new Image();
+        img.onload = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        };
+        img.src = d.ass;
+      }
+
+      document.getElementById('bannerAssinaturaRemota').style.display = 'block';
+      renderizar();
+    } catch (e) {
+      console.error('Erro ao carregar documento remoto:', e);
+    }
+  }
 
   function alternarCampos() {
     const tipo = document.getElementById('tipoDoc').value;
@@ -440,13 +602,12 @@
     return resultado === parseInt(digitos.charAt(1));
   }
 
-async function validarDoc(prefixo) {
+  async function validarDoc(prefixo) {
     const suf = prefixo.toUpperCase();
     const el = document.getElementById(prefixo + 'Doc');
     const st = document.getElementById('status' + suf + 'Doc');
     let d = el.value.replace(/\D/g, '').slice(0, 14);
 
-    // Máscara automática para CPF (11) ou CNPJ (14)
     if (d.length <= 11) {
       let v = d.replace(/(\d{3})(\d)/, '$1.$2');
       v = v.replace(/(\d{3})(\d)/, '$1.$2');
@@ -495,7 +656,6 @@ async function validarDoc(prefixo) {
       try {
         let dados = null;
 
-        // 1ª tentativa: publica.cnpj.ws (mesma API usada no ContratoPro)
         const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${d}`);
         if (respWs.ok) {
           const j2 = await respWs.json();
@@ -512,7 +672,6 @@ async function validarDoc(prefixo) {
             uf: est.estado?.sigla || ''
           };
         } else {
-          // 2ª tentativa (fallback): BrasilAPI
           const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`);
           if (respBr.ok) {
             const j = await respBr.json();
@@ -570,7 +729,6 @@ async function validarDoc(prefixo) {
     renderizar();
   }
 
-  // --- BUSCA AUTOMÁTICA DE CEP (VIACEP) + MONTAGEM COM NÚMERO ---
   async function buscarCep(prefixo) {
     const suf = prefixo.toUpperCase();
     const campoCep = document.getElementById(prefixo + 'Cep');
@@ -984,6 +1142,7 @@ async function validarDoc(prefixo) {
 
   alternarCampos();
   initCanvas();
+  carregarDadosDoLinkRemoto();
   renderizar();
   carregarConfig();
 </script>

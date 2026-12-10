@@ -6,16 +6,32 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+const MODO_GRATUITO = process.env.MODO_GRATUITO === 'true';
+
 const client = new MercadoPagoConfig({
   accessToken: process.env.MP_ACCESS_TOKEN || ''
 });
 
 app.get('/api/config', (req, res) => {
-  res.json({ publicKey: process.env.MP_PUBLIC_KEY || '' });
+  res.json({
+    publicKey: process.env.MP_PUBLIC_KEY || '',
+    valor: MODO_GRATUITO ? 0 : 2.90,
+    modoGratuito: MODO_GRATUITO
+  });
 });
 
 app.post('/api/criar-pagamento', async (req, res) => {
   try {
+    // Máscara de gratuidade controlada pelo EasyPanel
+    if (MODO_GRATUITO) {
+      return res.json({
+        id: 'teste-gratuito-' + Date.now(),
+        status: 'approved',
+        qr_code: null,
+        qr_code_base64: null
+      });
+    }
+
     const { formData, email } = req.body;
     const payment = new Payment(client);
 
@@ -49,6 +65,10 @@ app.post('/api/criar-pagamento', async (req, res) => {
 
 app.get('/api/status-pagamento/:id', async (req, res) => {
   try {
+    if (MODO_GRATUITO || String(req.params.id).startsWith('teste-gratuito')) {
+      return res.json({ status: 'approved' });
+    }
+
     const payment = new Payment(client);
     const result = await payment.get({ id: req.params.id });
     res.json({ status: result.status });
@@ -59,5 +79,5 @@ app.get('/api/status-pagamento/:id', async (req, res) => {
 
 const PORT = process.env.PORT || 80;
 app.listen(PORT, () => {
-  console.log(`DeclaraPro rodando na porta ${PORT}`);
+  console.log(`DeclaraPro rodando na porta ${PORT} | Modo Gratuito: ${MODO_GRATUITO}`);
 });

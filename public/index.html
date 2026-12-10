@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DeclaraPro — Gerador de Procurações e Declarações Oficiais A4 | Jaraguá Hub</title>
-  <meta name="description" content="Gere procurações particulares, declarações de residência, hipossuficiência, renda autônoma e autorizações em PDF A4 pronto para imprimir ou assinar na tela." />
+  <meta name="description" content="Gere procurações Ad Judicia (OAB/Art. 105 CPC), procurações particulares, declarações de residência, hipossuficiência, renda autônoma e autorizações em PDF A4." />
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8825698523285344" crossorigin="anonymous"></script>
   <script src="https://sdk.mercadopago.com/js/v2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -61,6 +61,15 @@
     .status-mini { font-size: 0.74rem; font-weight: 600; margin-top: -7px; margin-bottom: 8px; display: block; }
     .status-ok { color: var(--success); }
     .status-err { color: var(--danger); }
+    .barra-perfil {
+      display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .btn-perfil {
+      flex: 1; background: #f1f5f9; color: #0f2942; border: 1px solid #cbd5e1;
+      padding: 7px 10px; border-radius: 6px; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; transition: 0.2s;
+    }
+    .btn-perfil:hover { background: #e2e8f0; }
 
     .sig-pad-card {
       background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
@@ -95,8 +104,12 @@
     .testemunha-inputs input {
       margin-bottom: 0; padding: 6px 8px; font-size: 0.78rem;
     }
+    .box-bloqueio-pagamento {
+      background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 8px;
+      padding: 12px; margin-top: 8px; margin-bottom: 8px; font-size: 0.8rem; color: #475569; text-align: center;
+    }
     .box-envio-remoto {
-      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+      display: none; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px;
       padding: 12px; margin-top: 8px; margin-bottom: 8px;
     }
     .btn-link-remoto {
@@ -221,10 +234,11 @@
       <div class="section-title">1. Modelo de Documento Oficial</div>
       <label>Selecione o Tipo de Procuração ou Declaração</label>
       <select id="tipoDoc" onchange="alternarCampos(); renderizar();">
+        <option value="procuracao_ad_judicia">Procuração Ad Judicia et Extra (Advogado / OAB — Art. 105 CPC)</option>
         <option value="procuracao_geral">Procuração Particular (Plenos Poderes / Geral)</option>
         <option value="procuracao_especifica">Procuração Específica (DETRAN, INSS, Banco, Imóvel)</option>
         <option value="declaracao_residencia">Declaração de Residência / Comprovante de Endereço</option>
-        <option value="declaracao_hipossuficiencia">Declaração de Hipossuficiência Econômica (Gratuidade)</option>
+        <option value="declaracao_hipossuficiencia">Declaração de Hipossuficiência Econômica (Gratuidade / CPC)</option>
         <option value="declaracao_autonomo">Declaração de Renda / Trabalho Autônomo</option>
         <option value="autorizacao_menor">Autorização de Viagem Nacional para Menor (ECA)</option>
         <option value="declaracao_livre">Declaração Oficial Personalizada (Texto Livre)</option>
@@ -277,9 +291,13 @@
       <label>Cidade / Estado da Assinatura</label>
       <input type="text" id="cidadeAss" lang="pt-BR" spellcheck="true" placeholder="São Paulo - SP" oninput="renderizar()" />
 
-      <!-- Bloco Parte 2 (Outorgado / Terceiro / Acompanhante) -->
+      <!-- Bloco Parte 2 (Outorgado / Advogado / Acompanhante) -->
       <div id="blocoParte2">
-        <div class="section-title" id="tituloSecao2">3. Dados do Outorgado (Procurador)</div>
+        <div class="section-title" id="tituloSecao2">3. Dados do Advogado(a) Outorgado(a)</div>
+        <div class="barra-perfil">
+          <button type="button" class="btn-perfil" onclick="salvarDadosAdvogado()">💾 Salvar Dados do Advogado (OAB)</button>
+          <button type="button" class="btn-perfil" onclick="preencherDadosAdvogadoSalvos()">📂 Preencher Advogado Salvo</button>
+        </div>
         <div class="row">
           <div>
             <label>CPF ou CNPJ (Busca Auto)</label>
@@ -291,8 +309,8 @@
             <input type="text" id="p2Rg" placeholder="00.000.000-0 SSP/SP" oninput="renderizar()" />
           </div>
         </div>
-        <label>Nome Completo do Procurador / Representante</label>
-        <input type="text" id="p2Nome" lang="pt-BR" spellcheck="true" placeholder="Nome completo de quem receberá os poderes" oninput="renderizar()" />
+        <label>Nome Completo do Advogado(a) / Procurador(a)</label>
+        <input type="text" id="p2Nome" lang="pt-BR" spellcheck="true" placeholder="Nome completo do(a) advogado(a)" oninput="renderizar()" />
         <div class="row-3">
           <div>
             <label>Nacionalidade</label>
@@ -300,11 +318,11 @@
           </div>
           <div>
             <label>Estado Civil</label>
-            <input type="text" id="p2Civil" lang="pt-BR" spellcheck="true" placeholder="casado(a)" oninput="renderizar()" />
+            <input type="text" id="p2Civil" lang="pt-BR" spellcheck="true" placeholder="solteiro(a)" oninput="renderizar()" />
           </div>
           <div>
             <label>Profissão</label>
-            <input type="text" id="p2Prof" lang="pt-BR" spellcheck="true" placeholder="comerciante" oninput="renderizar()" />
+            <input type="text" id="p2Prof" lang="pt-BR" spellcheck="true" placeholder="advogado(a)" oninput="renderizar()" />
           </div>
         </div>
         <div class="row-cep">
@@ -318,8 +336,8 @@
             <input type="text" id="p2Num" lang="pt-BR" placeholder="Ex: 456, Sala 2" oninput="montarEndereco('p2')" />
           </div>
         </div>
-        <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
-        <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima ou informe o endereço completo..." oninput="renderizar()" />
+        <label>Endereço Profissional Completo</label>
+        <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima ou informe o endereço profissional..." oninput="renderizar()" />
       </div>
 
       <div class="section-title" id="tituloSecao3">4. Finalidade, Poderes e Detalhes</div>
@@ -351,7 +369,7 @@
     </div>
 
     <!-- SEÇÃO 5: ASSINATURAS E ENVIO/DEVOLUÇÃO -->
-    <div class="section-title" id="tituloSecaoAssinaturas">5. Assinatura Digital e Envio Remoto</div>
+    <div class="section-title" id="tituloSecaoAssinaturas">5. Assinatura Digital e Envio Remoto (24h)</div>
     <p style="font-size:0.78rem; color:#475569; margin-bottom:8px;">
       Assine na tela (ou deixe em branco para assinar com <strong>GOV.BR</strong>, <strong>Certificado Digital e-CPF/e-CNPJ</strong> ou à caneta):
     </p>
@@ -390,11 +408,16 @@
       </div>
     </div>
 
-    <!-- CAIXA DE ENVIO / DEVOLUÇÃO POR WHATSAPP E E-MAIL -->
-    <div class="box-envio-remoto">
+    <!-- AVISO ANTES DO PAGAMENTO -->
+    <div id="boxBloqueioPagamento" class="box-bloqueio-pagamento">
+      🔒 <strong>Envio Remoto por WhatsApp e E-mail (24h):</strong> Será liberado automaticamente assim que o documento for concluído/pago. Após liberado, você poderá enviar às partes e testemunhas e receber de volta por 24 horas.
+    </div>
+
+    <!-- CAIXA DE ENVIO / DEVOLUÇÃO POR WHATSAPP E E-MAIL (LIBERADA APÓS PAGAMENTO POR 24H) -->
+    <div id="boxEnvioRemoto" class="box-envio-remoto">
       <div id="wrapContatoEmitente">
-        <p style="font-size: 0.78rem; font-weight: 700; color: #0f2942; margin-bottom: 6px;">
-          📩 Dados do Escritório / Emitente para Devolução Assinada (Opcional):
+        <p style="font-size: 0.78rem; font-weight: 700; color: #14532d; margin-bottom: 6px;">
+          ✅ Envio Remoto Liberado por 24h • Seus Dados para Devolução (Opcional):
         </p>
         <div class="row">
           <div>
@@ -446,7 +469,7 @@
       <summary>⚖️ Validade Jurídica & Como Assinar à Distância (Clique para ver)</summary>
       <ul>
         <li><strong>Dispensa Cartório:</strong> Declarações particulares têm plena validade legal pela Lei nº 7.115/1983 e Lei nº 13.726/2018 (proibida a exigência de reconhecimento de firma por órgãos públicos, salvo dúvida fundada).</li>
-        <li><strong>Outra pessoa à distância:</strong> Preencha os dados, informe seu WhatsApp/E-mail e envie o link travado. Ao assinar, a pessoa clica em devolver e o link atualizado volta direto para você baixar o PDF final.</li>
+        <li><strong>Tramitação por 24h:</strong> Após concluir/pagar, o envio por WhatsApp e E-mail fica liberado por 24 horas para ida e volta entre cliente, advogado e testemunhas.</li>
         <li><strong>Com GOV.BR ou Certificado Digital (e-CPF / e-CNPJ A1/A3):</strong> Deixe o quadro na tela em branco, baixe o PDF limpo e assine gratuitamente em <strong>assinador.iti.br</strong> ou no <strong>Adobe Acrobat Reader</strong>.</li>
       </ul>
     </details>
@@ -454,7 +477,7 @@
     <div style="margin-top: 10px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
       <span style="font-size: 1.1rem;">🔒</span>
       <span>
-        <strong>Privacidade LGPD:</strong> Seus dados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em banco de dados (links remotos expiram automaticamente em 24h).
+        <strong>Privacidade LGPD:</strong> Seus dados e assinaturas são processados localmente no navegador e <strong>nunca ficam salvos</strong> em banco de dados (links remotos e liberações expiram automaticamente em 24h).
         <a href="https://jaraguahub.com.br/privacidade.html" target="_blank" rel="noopener" style="color: #1d4ed8; text-decoration: underline;">Política de Privacidade</a>.
       </span>
     </div>
@@ -482,7 +505,7 @@
       <button onclick="fecharCheckout()" style="border:none; background:none; font-size:1.3rem; cursor:pointer;">✕</button>
     </div>
     <p style="font-size:0.88rem; color:#475569; margin-bottom:12px;">
-      Após confirmar o pagamento de <strong>R$ 2,90</strong>, o download do seu PDF em alta definição sem marca d'água iniciará automaticamente.
+      Após confirmar o pagamento de <strong>R$ 2,90</strong>, o download do seu PDF em alta definição sem marca d'água iniciará e o envio remoto por WhatsApp e E-mail ficará liberado por <strong>24 horas</strong>.
     </p>
     <label>Seu E-mail para Comprovante</label>
     <input type="email" id="payerEmail" placeholder="seuemail@exemplo.com" />
@@ -501,6 +524,7 @@
   let assinaturasData = { p1: '', t1: '', t2: '' };
   let assinaturasTravadas = { p1: false, t1: false, t2: false };
   let modoSomenteAssinatura = false;
+  let documentoLiberado24h = false;
   let zapEmitenteSalvo = '';
   let emailEmitenteSalvo = '';
   let mpPublicKey = '';
@@ -508,6 +532,57 @@
   let intervalStatus = null;
   let dadosCepCache = { p1: null, p2: null };
   let codigoHash = 'JH-DC-' + Math.floor(1000 + Math.random() * 9000);
+
+  function atualizarEstadoLiberacao24h() {
+    const boxBloqueio = document.getElementById('boxBloqueioPagamento');
+    const boxEnvio = document.getElementById('boxEnvioRemoto');
+    if (documentoLiberado24h || modoSomenteAssinatura) {
+      if (boxBloqueio) boxBloqueio.style.display = 'none';
+      if (boxEnvio) boxEnvio.style.display = 'block';
+    } else {
+      if (boxBloqueio) boxBloqueio.style.display = 'block';
+      if (boxEnvio) boxEnvio.style.display = 'none';
+    }
+  }
+
+  function salvarDadosAdvogado() {
+    const adv = {
+      p2Doc: document.getElementById('p2Doc').value,
+      p2Rg: document.getElementById('p2Rg').value,
+      p2Nome: document.getElementById('p2Nome').value,
+      p2Nac: document.getElementById('p2Nac').value,
+      p2Civil: document.getElementById('p2Civil').value,
+      p2Prof: document.getElementById('p2Prof').value,
+      p2Cep: document.getElementById('p2Cep').value,
+      p2Num: document.getElementById('p2Num').value,
+      p2End: document.getElementById('p2End').value,
+      oab: document.getElementById('campoExtra1').value,
+      cid: document.getElementById('cidadeAss').value
+    };
+    localStorage.setItem('declarapro_advogado_salvo', JSON.stringify(adv));
+    alert('✓ Dados do advogado/OAB salvos neste navegador!');
+  }
+
+  function preencherDadosAdvogadoSalvos() {
+    const raw = localStorage.getItem('declarapro_advogado_salvo');
+    if (!raw) {
+      alert('Nenhum dado de advogado salvo encontrado neste navegador.');
+      return;
+    }
+    const d = JSON.parse(raw);
+    if (d.p2Doc) document.getElementById('p2Doc').value = d.p2Doc;
+    if (d.p2Rg) document.getElementById('p2Rg').value = d.p2Rg;
+    if (d.p2Nome) document.getElementById('p2Nome').value = d.p2Nome;
+    if (d.p2Nac) document.getElementById('p2Nac').value = d.p2Nac;
+    if (d.p2Civil) document.getElementById('p2Civil').value = d.p2Civil;
+    if (d.p2Prof) document.getElementById('p2Prof').value = d.p2Prof;
+    if (d.p2Cep) document.getElementById('p2Cep').value = d.p2Cep;
+    if (d.p2Num) document.getElementById('p2Num').value = d.p2Num;
+    if (d.p2End) document.getElementById('p2End').value = d.p2End;
+    if (d.oab && document.getElementById('campoExtra1')) document.getElementById('campoExtra1').value = d.oab;
+    if (d.cid && !document.getElementById('cidadeAss').value.trim()) document.getElementById('cidadeAss').value = d.cid;
+    renderizar();
+  }
 
   function mascaraZapEmitente() {
     const el = document.getElementById('zapEmitente');
@@ -573,7 +648,7 @@
   function formatarNomeProprioBr(texto) {
     if (!texto) return texto;
     const preposicoes = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'em', 'na', 'no', 'nas', 'nos', 'a', 'o', 'as', 'os']);
-    const siglas = new Set(['ltda', 'me', 'epp', 'eireli', 's/a', 'sa', 's.a.', 'cnpj', 'cpf', 'rg', 'ssp', 'detran', 'inss', 'sp', 'rj', 'mg', 'rs', 'pr', 'sc', 'ba', 'pe', 'ce', 'df', 'go', 'es', 'mt', 'ms', 'pa', 'am', 'ma', 'pb', 'rn', 'al', 'se', 'pi', 'ro', 'to', 'ac', 'ap', 'rr']);
+    const siglas = new Set(['ltda', 'me', 'epp', 'eireli', 's/a', 'sa', 's.a.', 'cnpj', 'cpf', 'rg', 'oab', 'ssp', 'detran', 'inss', 'sp', 'rj', 'mg', 'rs', 'pr', 'sc', 'ba', 'pe', 'ce', 'df', 'go', 'es', 'mt', 'ms', 'pa', 'am', 'ma', 'pb', 'rn', 'al', 'se', 'pi', 'ro', 'to', 'ac', 'ap', 'rr']);
 
     return texto
       .replace(/\s{2,}/g, ' ')
@@ -672,10 +747,15 @@
 
   // --- ENVIO E DEVOLUÇÃO POR WHATSAPP, E-MAIL OU LINK CURTO ---
   async function processarLinkRemoto(acao) {
+    if (!documentoLiberado24h && !modoSomenteAssinatura && !modoGratuitoAtivo) {
+      alert('Conclua o pagamento do documento primeiro para liberar o envio remoto por 24 horas.');
+      return;
+    }
+
     higienizarCamposDeclaraPro();
     const statusEl = document.getElementById('statusLinkRemoto');
     statusEl.style.color = '#1d4ed8';
-    statusEl.innerText = 'Preparando documento seguro...';
+    statusEl.innerText = 'Preparando link válido por 24h...';
 
     const zapAtual = modoSomenteAssinatura
       ? zapEmitenteSalvo
@@ -797,6 +877,7 @@
       const d = await resp.json();
 
       modoSomenteAssinatura = true;
+      documentoLiberado24h = true;
       zapEmitenteSalvo = (d.zap || '').replace(/\D/g, '');
       emailEmitenteSalvo = (d.eml || '').trim();
       if (d.cod) codigoHash = d.cod;
@@ -845,6 +926,7 @@
       document.getElementById('tituloSecaoAssinaturas').innerText = 'Assinatura Digital do Documento';
       document.getElementById('wrapContatoEmitente').style.display = 'none';
       document.getElementById('wrapBotoesDevolucao').style.display = 'block';
+      atualizarEstadoLiberacao24h();
 
       if (d.ass) {
         assinaturasData.p1 = d.ass;
@@ -884,7 +966,15 @@
     ex2.style.display = 'none';
     blocoP2.style.display = 'none';
 
-    if (tipo === 'procuracao_geral' || tipo === 'procuracao_especifica') {
+    if (tipo === 'procuracao_ad_judicia') {
+      document.getElementById('tituloSecao1').innerText = '2. Dados do Outorgante (Cliente)';
+      document.getElementById('tituloSecao2').innerText = '3. Dados do Advogado(a) Outorgado(a)';
+      blocoP2.style.display = 'block';
+      ex1.style.display = 'block';
+      lblEx1.innerText = 'Inscrição na OAB / UF do Advogado(a)';
+      inpEx1.placeholder = 'Ex: OAB/SP 000.000';
+      lblCorpo.innerText = 'Poderes Específicos Adicionais / Processo / Órgão (Opcional)';
+    } else if (tipo === 'procuracao_geral' || tipo === 'procuracao_especifica') {
       document.getElementById('tituloSecao1').innerText = '2. Dados do Outorgante (Quem dá os poderes)';
       document.getElementById('tituloSecao2').innerText = '3. Dados do Outorgado (Quem recebe os poderes)';
       blocoP2.style.display = 'block';
@@ -899,7 +989,7 @@
       lblCorpo.innerText = 'Finalidade da Declaração (Opcional)';
     } else if (tipo === 'declaracao_hipossuficiencia') {
       document.getElementById('tituloSecao1').innerText = '2. Dados do Declarante';
-      lblCorpo.innerText = 'Finalidade (Ex: Isenção de custas processuais, inscrição em concurso, matrícula...)';
+      lblCorpo.innerText = 'Finalidade (Ex: Justiça Gratuita em ação cível/trabalhista, isenção de custas...)';
     } else if (tipo === 'declaracao_autonomo') {
       document.getElementById('tituloSecao1').innerText = '2. Dados do Trabalhador Autônomo';
       ex1.style.display = 'block';
@@ -1211,7 +1301,7 @@
     renderizar();
   }
 
-  function montarQualificacao(prefixo, padraoNome) {
+  function montarQualificacao(prefixo, padraoNome, oabTexto = '') {
     const nome = document.getElementById(prefixo + 'Nome').value.trim() || padraoNome;
     const nac = document.getElementById(prefixo + 'Nac').value.trim() || 'brasileiro(a)';
     const civil = document.getElementById(prefixo + 'Civil').value.trim() || 'estado civil não informado';
@@ -1219,12 +1309,13 @@
     const rg = document.getElementById(prefixo + 'Rg').value.trim();
     const doc = document.getElementById(prefixo + 'Doc').value.trim();
     const end = document.getElementById(prefixo + 'End').value.trim() || '[Endereço completo]';
+    const oabComp = oabTexto ? `, inscrito(a) na <strong>${oabTexto}</strong>` : '';
 
     const digits = doc.replace(/\D/g, '');
     if (digits.length === 14) {
-      return `<strong>${nome}</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <strong>${doc}</strong>, com sede em ${end}`;
+      return `<strong>${nome}</strong>, pessoa jurídica de direito privado, inscrita no CNPJ sob o nº <strong>${doc}</strong>${oabComp}, com sede em ${end}`;
     }
-    return `<strong>${nome}</strong>, ${nac}, ${civil}, ${prof}${rg ? `, portador(a) do RG nº <strong>${rg}</strong>` : ''}${doc ? `, inscrito(a) no CPF sob o nº <strong>${doc}</strong>` : ''}, residente e domiciliado(a) em ${end}`;
+    return `<strong>${nome}</strong>, ${nac}, ${civil}, ${prof}${rg ? `, portador(a) do RG nº <strong>${rg}</strong>` : ''}${doc ? `, inscrito(a) no CPF sob o nº <strong>${doc}</strong>` : ''}${oabComp}, residente e domiciliado(a) em ${end}`;
   }
 
   function renderizar() {
@@ -1232,14 +1323,16 @@
     const p1Nome = document.getElementById('p1Nome').value.trim() || '[Nome do Declarante / Outorgante]';
     const p1Doc = document.getElementById('p1Doc').value.trim();
     const p1End = document.getElementById('p1End').value.trim() || '[Endereço Completo]';
-    const qualP1 = montarQualificacao('p1', '[Nome do Outorgante / Declarante]');
-    const qualP2 = montarQualificacao('p2', '[Nome do Outorgado / Procurador]');
     const ex1 = document.getElementById('campoExtra1').value.trim();
     const ex2 = document.getElementById('campoExtra2').value.trim();
     const detalhes = document.getElementById('textoDetalhes').value.trim();
     const validade = document.getElementById('validadeDoc').value.trim();
     const cidadeAss = document.getElementById('cidadeAss').value.trim() || 'Local';
     const testemunhas = document.getElementById('incluirTestemunhas').value === 'sim';
+
+    const oabAdv = tipo === 'procuracao_ad_judicia' ? ex1 : '';
+    const qualP1 = montarQualificacao('p1', '[Nome do Outorgante / Declarante]');
+    const qualP2 = montarQualificacao('p2', '[Nome do Advogado(a) / Outorgado(a)]', oabAdv);
 
     const t1Nome = document.getElementById('t1Nome')?.value.trim() || '_________________________________';
     const t1Cpf = document.getElementById('t1Cpf')?.value.trim() || '__________________________________';
@@ -1251,7 +1344,19 @@
     let subtitulo = '';
     let corpoHtml = '';
 
-    if (tipo === 'procuracao_geral') {
+    if (tipo === 'procuracao_ad_judicia') {
+      titulo = 'PROCURAÇÃO AD JUDICIA ET EXTRA';
+      subtitulo = 'Mandato Judicial e Extrajudicial • Art. 105 do Código de Processo Civil';
+      corpoHtml = `
+        <div class="box-qualificacao">
+          <strong>OUTORGANTE:</strong> ${qualP1}.<br/><br/>
+          <strong>OUTORGADO(A):</strong> ${qualP2}.
+        </div>
+        <p>Pelo presente instrumento particular de mandato, o(a) <strong>OUTORGANTE</strong> nomeia e constitui seu(sua) bastante procurador(a) o(a) advogado(a) acima qualificado(a), conferindo-lhe os poderes gerais da cláusula <em>ad judicia et extra</em>, em qualquer juízo, instância ou tribunal, bem como para atuar perante órgãos administrativos, cartórios, repartições públicas, instituições financeiras, INSS e Receita Federal.</p>
+        <p>Conferem-se ainda expressamente os <strong>poderes especiais do art. 105 do Código de Processo Civil</strong> para: receber citação, confessar, reconhecer a procedência do pedido, transigir, desistir, renunciar ao direito sobre o qual se funda a ação, receber e dar quitação, firmar compromisso e assinar declaração de hipossuficiência econômica, podendo substabelecer com ou sem reservas de iguais poderes${detalhes ? `, especialmente: <strong>${detalhes}</strong>` : ''}.</p>
+        ${validade ? `<p><strong>Prazo de Validade:</strong> ${validade}.</p>` : ''}
+      `;
+    } else if (tipo === 'procuracao_geral') {
       titulo = 'PROCURAÇÃO PARTICULAR';
       subtitulo = 'Instrumento Particular de Mandato com Amplos Poderes';
       corpoHtml = `
@@ -1286,9 +1391,9 @@
       `;
     } else if (tipo === 'declaracao_hipossuficiencia') {
       titulo = 'DECLARAÇÃO DE HIPOSSUFICIÊNCIA ECONÔMICA';
-      subtitulo = 'Nos termos da Lei nº 1.060/50 e do Art. 98 do Código de Processo Civil';
+      subtitulo = 'Nos termos do Art. 99, § 3º do Código de Processo Civil e Lei nº 1.060/50';
       corpoHtml = `
-        <p>Eu, ${qualP1}, <strong>DECLARO</strong>, para todos os fins de direito e sob as penas da lei, que não possuo condições financeiras de arcar com o pagamento de custas, taxas, emolumentos ou despesas processuais sem prejuízo do meu próprio sustento e de minha família.</p>
+        <p>Eu, ${qualP1}, <strong>DECLARO</strong>, para todos os fins de direito e sob as penas da lei, que não possuo condições financeiras de arcar com o pagamento de custas, taxas, emolumentos ou despesas processuais sem prejuízo do meu próprio sustento e de minha família, fazendo jus aos benefícios da <strong>Justiça Gratuita</strong>.</p>
         ${detalhes ? `<p><strong>Finalidade Específica:</strong> ${detalhes}.</p>` : ''}
         <p>Estando plenamente ciente das sanções civis e penais previstas em lei no caso de falsidade ideológica (art. 299 do Código Penal), assino a presente declaração como expressão da verdade.</p>
       `;
@@ -1437,21 +1542,50 @@
       mpPublicKey = data.publicKey;
       modoGratuitoAtivo = Boolean(data.modoGratuito);
 
+      if (modoGratuitoAtivo) {
+        documentoLiberado24h = true;
+      } else {
+        const check = await fetch(`/api/verificar-acesso/${encodeURIComponent(codigoHash)}`);
+        const checkData = await check.json();
+        documentoLiberado24h = Boolean(checkData.pago);
+      }
+
+      atualizarEstadoLiberacao24h();
+
       const btn = document.getElementById('btnGerarPrincipal');
       if (btn) {
-        btn.innerText = modoGratuitoAtivo
-          ? 'Gerar PDF Oficial Limpo (Grátis • Período de Teste)'
-          : 'Gerar PDF Oficial Limpo (R$ 2,90)';
+        if (documentoLiberado24h) {
+          btn.innerText = '📥 Baixar PDF Oficial Completo (Liberado 24h)';
+        } else {
+          btn.innerText = 'Gerar PDF Oficial Limpo (R$ 2,90)';
+        }
       }
     } catch (e) {}
+  }
+
+  async function aoConcluirPagamento() {
+    documentoLiberado24h = true;
+    if (modoGratuitoAtivo) {
+      await fetch('/api/confirmar-teste-gratuito', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cod: codigoHash })
+      }).catch(() => {});
+    }
+    atualizarEstadoLiberacao24h();
+    await gerarPdfLimpo();
+    const btn = document.getElementById('btnGerarPrincipal');
+    if (btn) {
+      btn.innerText = '📥 Baixar PDF Oficial Completo (Liberado 24h)';
+    }
   }
 
   async function abrirCheckout() {
     higienizarCamposDeclaraPro();
     await carregarConfig();
 
-    if (modoGratuitoAtivo) {
-      await gerarPdfLimpo();
+    if (modoGratuitoAtivo || documentoLiberado24h) {
+      await aoConcluirPagamento();
       return;
     }
 
@@ -1474,12 +1608,12 @@
           const res = await fetch('/api/criar-pagamento', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ formData, email })
+            body: JSON.stringify({ formData, email, codDocumento: codigoHash })
           });
           const data = await res.json();
           if (data.status === 'approved') {
             fecharCheckout();
-            gerarPdfLimpo();
+            await aoConcluirPagamento();
           } else if (data.qr_code_base64) {
             document.getElementById('paymentBrick_container').style.display = 'none';
             document.getElementById('pixResultado').style.display = 'block';
@@ -1501,7 +1635,7 @@
       if (data.status === 'approved') {
         clearInterval(intervalStatus);
         fecharCheckout();
-        gerarPdfLimpo();
+        await aoConcluirPagamento();
       }
     }, 3500);
   }
@@ -1568,6 +1702,7 @@
 
   alternarCampos();
   alternarQuadrosTestemunhas();
+  atualizarEstadoLiberacao24h();
   inicializarCanvasAssinatura('p1', 'canvasAss');
   inicializarCanvasAssinatura('t1', 'canvasSigT1');
   inicializarCanvasAssinatura('t2', 'canvasSigT2');

@@ -266,7 +266,7 @@
     </div>
     <canvas id="canvasAss" class="sig-canvas"></canvas>
 
-    <button class="btn-primary" onclick="abrirCheckout()">
+    <button id="btnGerarPrincipal" class="btn-primary" onclick="abrirCheckout()">
       Gerar PDF Oficial Limpo (R$ 2,90)
     </button>
     <div style="margin-top: 12px; padding: 10px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-size: 0.78rem; color: #475569; line-height: 1.45;">
@@ -318,6 +318,7 @@
 <script>
   let assinaturaBase64 = '';
   let mpPublicKey = '';
+  let modoGratuitoAtivo = false;
   let intervalStatus = null;
   const codigoHash = 'JH-DC-' + Math.floor(1000 + Math.random() * 9000);
 
@@ -677,12 +678,26 @@
       const res = await fetch('/api/config');
       const data = await res.json();
       mpPublicKey = data.publicKey;
+      modoGratuitoAtivo = Boolean(data.modoGratuito);
+
+      const btn = document.getElementById('btnGerarPrincipal');
+      if (btn) {
+        btn.innerText = modoGratuitoAtivo
+          ? 'Gerar PDF Oficial Limpo (Grátis • Período de Teste)'
+          : 'Gerar PDF Oficial Limpo (R$ 2,90)';
+      }
     } catch (e) {}
   }
 
   async function abrirCheckout() {
+    await carregarConfig();
+
+    if (modoGratuitoAtivo) {
+      await gerarPdfLimpo();
+      return;
+    }
+
     document.getElementById('modalCheckout').style.display = 'flex';
-    if (!mpPublicKey) await carregarConfig();
     if (!mpPublicKey) {
       alert('Configure MP_PUBLIC_KEY e MP_ACCESS_TOKEN nas variáveis de ambiente do Easypanel.');
       return;

@@ -50,8 +50,9 @@
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
     input.invalid { border-color: var(--danger); background: #fef2f2; }
-    input.valid { border-color: var(--success); }
+    input.valid { border-color: var(--success); background: #f0fdf4; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row-cep { display: grid; grid-template-columns: 155px 1fr; gap: 10px; }
     .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     .status-mini { font-size: 0.74rem; font-weight: 600; margin-top: -7px; margin-bottom: 8px; display: block; }
     .status-ok { color: var(--success); }
@@ -158,8 +159,8 @@
     <div class="section-title" id="tituloSecao1">2. Dados do Outorgante / Declarante</div>
     <div class="row">
       <div>
-        <label>CPF ou CNPJ (Validação Auto)</label>
-        <input type="text" id="p1Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p1Doc', 'statusP1Doc', true)" />
+        <label>CPF ou CNPJ (Busca Auto)</label>
+        <input type="text" id="p1Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p1')" />
         <small id="statusP1Doc" class="status-mini"></small>
       </div>
       <div>
@@ -185,26 +186,30 @@
       </div>
     </div>
 
-    <div class="row">
+    <div class="row-cep">
       <div>
         <label>CEP (Busca Auto)</label>
-        <input type="text" id="p1Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p1Cep', 'p1End')" />
+        <input type="text" id="p1Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p1')" />
+        <small id="statusCepP1" class="status-mini"></small>
       </div>
       <div>
-        <label>Cidade / Estado da Assinatura</label>
-        <input type="text" id="cidadeAss" lang="pt-BR" spellcheck="true" placeholder="São Paulo - SP" oninput="renderizar()" />
+        <label>Número e Complemento</label>
+        <input type="text" id="p1Num" lang="pt-BR" placeholder="Ex: 123, Apto 4" oninput="montarEndereco('p1')" />
       </div>
     </div>
-    <label>Endereço Completo (Rua, Número, Bairro, Cidade/UF)</label>
-    <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Rua Exemplo, 123 - Bairro, São Paulo - SP" oninput="renderizar()" />
+    <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
+    <input type="text" id="p1End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima para preencher automaticamente..." oninput="renderizar()" />
+
+    <label>Cidade / Estado da Assinatura</label>
+    <input type="text" id="cidadeAss" lang="pt-BR" spellcheck="true" placeholder="São Paulo - SP" oninput="renderizar()" />
 
     <!-- Bloco Parte 2 (Outorgado / Terceiro / Acompanhante) -->
     <div id="blocoParte2">
       <div class="section-title" id="tituloSecao2">3. Dados do Outorgado (Procurador)</div>
       <div class="row">
         <div>
-          <label>CPF ou CNPJ (Validação Auto)</label>
-          <input type="text" id="p2Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p2Doc', 'statusP2Doc', false)" />
+          <label>CPF ou CNPJ (Busca Auto)</label>
+          <input type="text" id="p2Doc" placeholder="000.000.000-00" maxlength="18" oninput="validarDoc('p2')" />
           <small id="statusP2Doc" class="status-mini"></small>
         </div>
         <div>
@@ -228,8 +233,19 @@
           <input type="text" id="p2Prof" lang="pt-BR" spellcheck="true" placeholder="comerciante" oninput="renderizar()" />
         </div>
       </div>
-      <label>Endereço Completo</label>
-      <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Endereço completo do procurador..." oninput="renderizar()" />
+      <div class="row-cep">
+        <div>
+          <label>CEP (Busca Auto)</label>
+          <input type="text" id="p2Cep" placeholder="00000-000" maxlength="9" oninput="buscarCep('p2')" />
+          <small id="statusCepP2" class="status-mini"></small>
+        </div>
+        <div>
+          <label>Número e Complemento</label>
+          <input type="text" id="p2Num" lang="pt-BR" placeholder="Ex: 456, Sala 2" oninput="montarEndereco('p2')" />
+        </div>
+      </div>
+      <label>Endereço Completo (Preenchido pelo CEP ou CNPJ)</label>
+      <input type="text" id="p2End" lang="pt-BR" spellcheck="true" placeholder="Digite o CEP acima ou informe o endereço completo..." oninput="renderizar()" />
     </div>
 
     <div class="section-title" id="tituloSecao3">4. Finalidade, Poderes e Detalhes</div>
@@ -320,6 +336,7 @@
   let mpPublicKey = '';
   let modoGratuitoAtivo = false;
   let intervalStatus = null;
+  let dadosCepCache = { p1: null, p2: null };
   const codigoHash = 'JH-DC-' + Math.floor(1000 + Math.random() * 9000);
 
   function alternarCampos() {
@@ -423,10 +440,26 @@
     return resultado === parseInt(digitos.charAt(1));
   }
 
-  async function validarDoc(inputId, statusId, buscarEmpresa) {
-    const el = document.getElementById(inputId);
-    const st = document.getElementById(statusId);
-    const d = el.value.replace(/\D/g, '');
+  async function validarDoc(prefixo) {
+    const suf = prefixo.toUpperCase();
+    const el = document.getElementById(prefixo + 'Doc');
+    const st = document.getElementById('status' + suf + 'Doc');
+    let d = el.value.replace(/\D/g, '').slice(0, 14);
+
+    // Máscara automática para CPF (11) ou CNPJ (14)
+    if (d.length <= 11) {
+      let v = d.replace(/(\d{3})(\d)/, '$1.$2');
+      v = v.replace(/(\d{3})(\d)/, '$1.$2');
+      v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+      el.value = v;
+    } else {
+      let v = d.replace(/^(\d{2})(\d)/, '$1.$2');
+      v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+      v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+      v = v.replace(/(\d{4})(\d)/, '$1-$2');
+      el.value = v;
+    }
+
     el.classList.remove('valid', 'invalid');
     st.className = 'status-mini';
     st.innerText = '';
@@ -445,18 +478,39 @@
       if (checarCnpj(d)) {
         el.classList.add('valid');
         st.classList.add('status-ok');
-        st.innerText = '✓ CNPJ válido' + (buscarEmpresa ? ' • Buscando dados...' : '');
-        if (buscarEmpresa) {
-          try {
-            const resp = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`);
-            if (resp.ok) {
-              const j = await resp.json();
-              document.getElementById('p1Nome').value = j.razao_social || j.nome_fantasia || '';
-              document.getElementById('p1End').value = `${j.logradouro || ''}, ${j.numero || 'S/N'} - ${j.bairro || ''}, ${j.municipio || ''} - ${j.uf || ''}`;
-              document.getElementById('cidadeAss').value = `${j.municipio || ''} - ${j.uf || ''}`;
-              st.innerText = '✓ Empresa preenchida automaticamente';
+        st.innerText = '✓ CNPJ válido • Buscando dados...';
+        try {
+          const resp = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`);
+          if (resp.ok) {
+            const j = await resp.json();
+            const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
+            const logradouroCompleto = `${tipoLog}${j.logradouro || ''}`.trim();
+            const cepLimpo = (j.cep || '').replace(/\D/g, '');
+            const cepFormatado = cepLimpo.length === 8 ? cepLimpo.slice(0, 5) + '-' + cepLimpo.slice(5) : cepLimpo;
+            const numComp = [j.numero, j.complemento].filter(Boolean).join(', ');
+
+            document.getElementById(prefixo + 'Nome').value = j.razao_social || j.nome_fantasia || '';
+            document.getElementById(prefixo + 'Cep').value = cepFormatado;
+            document.getElementById(prefixo + 'Num').value = numComp;
+
+            dadosCepCache[prefixo] = {
+              logradouro: logradouroCompleto,
+              bairro: j.bairro || '',
+              localidade: j.municipio || '',
+              uf: j.uf || '',
+              cep: cepFormatado
+            };
+
+            montarEndereco(prefixo);
+
+            const campoCidade = document.getElementById('cidadeAss');
+            if (campoCidade && !campoCidade.value.trim() && j.municipio && j.uf) {
+              campoCidade.value = `${j.municipio} - ${j.uf}`;
             }
-          } catch (e) {}
+            st.innerText = '✓ Empresa e endereço preenchidos!';
+          }
+        } catch (e) {
+          st.innerText = '✓ CNPJ válido';
         }
       } else {
         el.classList.add('invalid');
@@ -467,22 +521,93 @@
     renderizar();
   }
 
-  async function buscarCep(cepId, endId) {
-    const campo = document.getElementById(cepId);
-    let d = campo.value.replace(/\D/g, '').slice(0, 8);
-    campo.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
-    if (d.length < 8) return;
+  // --- BUSCA AUTOMÁTICA DE CEP (VIACEP) + MONTAGEM COM NÚMERO ---
+  async function buscarCep(prefixo) {
+    const suf = prefixo.toUpperCase();
+    const campoCep = document.getElementById(prefixo + 'Cep');
+    const status = document.getElementById('statusCep' + suf);
+    if (!campoCep) return;
+
+    let d = campoCep.value.replace(/\D/g, '').slice(0, 8);
+    campoCep.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+
+    if (d.length < 8) {
+      campoCep.classList.remove('valid', 'invalid');
+      if (status) {
+        status.className = 'status-mini';
+        status.innerText = d.length > 0 ? `Digitando CEP (${d.length}/8)...` : '';
+      }
+      return;
+    }
+
+    if (status) {
+      status.className = 'status-mini';
+      status.innerText = 'Buscando endereço...';
+    }
+
     try {
       const resp = await fetch(`https://viacep.com.br/ws/${d}/json/`);
       const data = await resp.json();
-      if (!data.erro) {
-        document.getElementById(endId).value = `${data.logradouro}, nº __ - ${data.bairro}, ${data.localidade} - ${data.uf}, CEP ${campo.value}`;
-        if (!document.getElementById('cidadeAss').value) {
-          document.getElementById('cidadeAss').value = `${data.localidade} - ${data.uf}`;
+
+      if (data.erro) {
+        campoCep.classList.remove('valid');
+        campoCep.classList.add('invalid');
+        if (status) {
+          status.className = 'status-mini status-err';
+          status.innerText = '✕ CEP não encontrado';
         }
-        renderizar();
+        dadosCepCache[prefixo] = null;
+        return;
       }
-    } catch (e) {}
+
+      campoCep.classList.remove('invalid');
+      campoCep.classList.add('valid');
+      if (status) {
+        status.className = 'status-mini status-ok';
+        status.innerText = '✓ Endereço localizado';
+      }
+
+      dadosCepCache[prefixo] = {
+        logradouro: data.logradouro || '',
+        bairro: data.bairro || '',
+        localidade: data.localidade || '',
+        uf: data.uf || '',
+        cep: campoCep.value
+      };
+
+      const campoCidade = document.getElementById('cidadeAss');
+      if (campoCidade && !campoCidade.value.trim() && data.localidade && data.uf) {
+        campoCidade.value = `${data.localidade} - ${data.uf}`;
+      }
+
+      montarEndereco(prefixo);
+
+      const campoNum = document.getElementById(prefixo + 'Num');
+      if (campoNum) campoNum.focus();
+    } catch (e) {
+      if (status) {
+        status.className = 'status-mini status-err';
+        status.innerText = 'Erro ao consultar CEP';
+      }
+    }
+  }
+
+  function montarEndereco(prefixo) {
+    const info = dadosCepCache[prefixo];
+    const num = (document.getElementById(prefixo + 'Num')?.value || '').trim();
+    if (!info) {
+      renderizar();
+      return;
+    }
+
+    const numTexto = num ? `, nº ${num}` : ', nº S/N';
+    const ruaParte = info.logradouro ? `${info.logradouro}${numTexto}` : `Nº ${num || 'S/N'}`;
+    const bairroParte = info.bairro ? `, ${info.bairro}` : '';
+    const enderecoCompleto = `${ruaParte}${bairroParte}, ${info.localidade} - ${info.uf}, CEP ${info.cep}`;
+
+    const campoEnd = document.getElementById(prefixo + 'End');
+    if (campoEnd) campoEnd.value = enderecoCompleto;
+    renderizar();
   }
 
   function montarQualificacao(prefixo, padraoNome) {
@@ -784,7 +909,7 @@
 
       await html2pdf().set({
         margin: [8, 0, 10, 0],
-        filename: `Declaracao_${codigoHash}_JaraguaHub.pdf`,
+        filename: `Documento_Oficial_${codigoHash}_JaraguaHub.pdf`,
         image: { type: 'jpeg', quality: 0.96 },
         html2canvas: {
           scale: 1.5,

@@ -440,7 +440,7 @@
     return resultado === parseInt(digitos.charAt(1));
   }
 
-  async function validarDoc(prefixo) {
+async function validarDoc(prefixo) {
     const suf = prefixo.toUpperCase();
     const el = document.getElementById(prefixo + 'Doc');
     const st = document.getElementById('status' + suf + 'Doc');
@@ -474,50 +474,99 @@
         st.classList.add('status-err');
         st.innerText = '✕ CPF inválido';
       }
-    } else if (d.length === 14) {
-      if (checarCnpj(d)) {
-        el.classList.add('valid');
-        st.classList.add('status-ok');
-        st.innerText = '✓ CNPJ válido • Buscando dados...';
-        try {
-          const resp = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`);
-          if (resp.ok) {
-            const j = await resp.json();
-            const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
-            const logradouroCompleto = `${tipoLog}${j.logradouro || ''}`.trim();
-            const cepLimpo = (j.cep || '').replace(/\D/g, '');
-            const cepFormatado = cepLimpo.length === 8 ? cepLimpo.slice(0, 5) + '-' + cepLimpo.slice(5) : cepLimpo;
-            const numComp = [j.numero, j.complemento].filter(Boolean).join(', ');
+      renderizar();
+      return;
+    }
 
-            document.getElementById(prefixo + 'Nome').value = j.razao_social || j.nome_fantasia || '';
-            document.getElementById(prefixo + 'Cep').value = cepFormatado;
-            document.getElementById(prefixo + 'Num').value = numComp;
-
-            dadosCepCache[prefixo] = {
-              logradouro: logradouroCompleto,
-              bairro: j.bairro || '',
-              localidade: j.municipio || '',
-              uf: j.uf || '',
-              cep: cepFormatado
-            };
-
-            montarEndereco(prefixo);
-
-            const campoCidade = document.getElementById('cidadeAss');
-            if (campoCidade && !campoCidade.value.trim() && j.municipio && j.uf) {
-              campoCidade.value = `${j.municipio} - ${j.uf}`;
-            }
-            st.innerText = '✓ Empresa e endereço preenchidos!';
-          }
-        } catch (e) {
-          st.innerText = '✓ CNPJ válido';
-        }
-      } else {
+    if (d.length === 14) {
+      if (!checarCnpj(d)) {
         el.classList.add('invalid');
         st.classList.add('status-err');
         st.innerText = '✕ CNPJ inválido';
+        renderizar();
+        return;
       }
+
+      el.classList.add('valid');
+      st.classList.add('status-ok');
+      st.innerText = '✓ CNPJ válido • Buscando dados da empresa...';
+      renderizar();
+
+      try {
+        let dados = null;
+
+        // 1ª tentativa: publica.cnpj.ws (mesma API usada no ContratoPro)
+        const respWs = await fetch(`https://publica.cnpj.ws/cnpj/${d}`);
+        if (respWs.ok) {
+          const j2 = await respWs.json();
+          const est = j2.estabelecimento || {};
+          const tipoLog = est.tipo_logradouro ? est.tipo_logradouro + ' ' : '';
+          dados = {
+            razao: j2.razao_social || est.nome_fantasia || '',
+            cep: (est.cep || '').replace(/\D/g, ''),
+            logradouro: `${tipoLog}${est.logradouro || ''}`.trim(),
+            numero: est.numero || '',
+            complemento: est.complemento || '',
+            bairro: est.bairro || '',
+            municipio: est.cidade?.nome || '',
+            uf: est.estado?.sigla || ''
+          };
+        } else {
+          // 2ª tentativa (fallback): BrasilAPI
+          const respBr = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${d}`);
+          if (respBr.ok) {
+            const j = await respBr.json();
+            const tipoLog = j.descricao_tipo_de_logradouro ? j.descricao_tipo_de_logradouro + ' ' : '';
+            dados = {
+              razao: j.razao_social || j.nome_fantasia || '',
+              cep: (j.cep || '').replace(/\D/g, ''),
+              logradouro: `${tipoLog}${j.logradouro || ''}`.trim(),
+              numero: j.numero || '',
+              complemento: j.complemento || '',
+              bairro: j.bairro || '',
+              municipio: j.municipio || '',
+              uf: j.uf || ''
+            };
+          }
+        }
+
+        if (!dados || !dados.razao) {
+          st.innerText = '✓ CNPJ válido (preencha os dados abaixo)';
+          return;
+        }
+
+        const cepFormatado = dados.cep.length === 8
+          ? dados.cep.slice(0, 5) + '-' + dados.cep.slice(5)
+          : dados.cep;
+        const numComp = [dados.numero, dados.complemento].filter(Boolean).join(', ');
+
+        document.getElementById(prefixo + 'Nome').value = dados.razao;
+        document.getElementById(prefixo + 'Cep').value = cepFormatado;
+        document.getElementById(prefixo + 'Num').value = numComp;
+
+        dadosCepCache[prefixo] = {
+          logradouro: dados.logradouro,
+          bairro: dados.bairro,
+          localidade: dados.municipio,
+          uf: dados.uf,
+          cep: cepFormatado
+        };
+
+        montarEndereco(prefixo);
+
+        const campoCidade = document.getElementById('cidadeAss');
+        if (campoCidade && !campoCidade.value.trim() && dados.municipio && dados.uf) {
+          campoCidade.value = `${dados.municipio} - ${dados.uf}`;
+        }
+
+        st.innerText = '✓ Empresa e endereço preenchidos!';
+        renderizar();
+      } catch (e) {
+        st.innerText = '✓ CNPJ válido (consulta indisponível no momento)';
+      }
+      return;
     }
+
     renderizar();
   }
 
